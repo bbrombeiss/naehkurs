@@ -1,6 +1,7 @@
 # Texte für neue Sprachaufnahmen
 
-Diese Schritte haben noch keine Stimme. Wortlaut genau so aufnehmen, wie er hier steht: erst der Text, dann der Meisterkniff.
+Zurzeit fehlt keine Aufnahme. Die Texte unten sind seit Version 10 aufgenommen und stehen hier zum Nachlesen.
+Für neue Lektionen gilt: Wortlaut genau so aufnehmen, wie er hier steht: erst der Text, dann der Meisterkniff.
 Ist eine Lektion aufgenommen, kommt ihre Nummer in `kurse.js` beim Kurs unter `aufnahmen`. Wie das geht, steht in NEUER-KURS.md.
 
 ## Klassische Stoffhose, Lektion 11: Formbund

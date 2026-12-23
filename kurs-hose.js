@@ -114,7 +114,7 @@ KURSE.hose = {
       { titel: 'Endbügeln', szene: 'endbuegeln', text: 'Zum Schluss das Bügeln. Fang mit dem Bund und der Hüfte an, über dem Kissen. Dann legst du jedes Bein Naht auf Naht. Die vordere Falte läuft bis zum Abnäher, die hintere bis zum Schritt. Und dann lässt du die Hose hängend auskühlen.', masse: ['Immer mit Bügeltuch', 'Dampf, Druck, dann kalt werden lassen'], kniff: 'Die Form hält erst, wenn der Stoff kalt ist. Eine Stunde Geduld lohnt sich.' },
     ],
   },
-  // Zusatz: zählt nicht zum Fortschritt und kommt nach dem Schluss nicht von selbst. Dafür gibt es noch keine Aufnahme.
+  // Zusatz: zählt nicht zum Fortschritt und kommt nach dem Schluss nicht von selbst.
   {
     id: 'formbund', extra: true, titel: 'Formbund', kurz: 'Für Hosen, die unter der Taille sitzen',
     andere: 'Der Formbund passt zu jeder Beinform, sobald die Hose tiefer als die Taille sitzt. Bei sehr weichem Stoff nimmst du außen eine etwas festere Einlage.',

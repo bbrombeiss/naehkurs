@@ -61,7 +61,7 @@ KURSE.jeans = {
         WIE(10, 1),
         { titel: 'Saum steppen', szene: 'jeansSaum', text: 'Den Saum schlägst du zweimal gleich breit ein und steppst ihn von innen mit Jeansgarn ab. Fang an der Innenbeinnaht an, dort fällt der Anfang nicht auf. An den dicken Nähten nähst du langsam.', masse: ['Zugabe 3 cm: zweimal 1,5 cm', 'Vorher waschen, falls der Stoff noch einlaufen kann', 'Eine Bügelfalte bekommt die Jeans nicht'], kniff: 'Ein Hammer hilft auch hier. Flach geklopfte Nähte gleiten fast von allein unter dem Fuß durch.' },
       ] },
-    // Zusatz: noch ohne Aufnahme, siehe SPRACHAUFNAHMEN.md
+    // Zusatz: zählt nicht zum Fortschritt
     { id: 'formbund', extra: true, titel: 'Formbund', kurz: 'Für Jeans, die unter der Taille sitzen',
       andere: 'Statt die innere Kante einzuschlagen, kannst du sie mit Schrägband einfassen und flach über die Naht legen. Das trägt weniger auf.',
       schritte: [
