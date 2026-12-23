@@ -39,9 +39,9 @@ const AnprobeSeite = (function () {
     }
     const wert = (k) => (MODELL.includes(k) ? (k === 'bund' && !L.LEIB[mass.leib].tiefer ? 'gerade' : mass[k]) : an[k]);
     function male() {
-      for (const w of alle('[data-w]')) for (const b of w.children) { b.setAttribute('aria-checked', b.dataset.v === wert(w.dataset.w)); if (w.dataset.w === 'bund') b.disabled = b.dataset.v === 'form' && !L.LEIB[mass.leib].tiefer; }
+      $('.buehne').classList.toggle('zwei', !!an.vergleich); for (const w of alle('[data-w]')) for (const b of w.children) { b.setAttribute('aria-checked', b.dataset.v === wert(w.dataset.w)); }
       alle('[data-b]').forEach((e) => { e.hidden = e.dataset.b !== an.bereich; });
-      $('#bundhin').textContent = !L.LEIB[mass.leib].tiefer ? 'Auf Taillenhöhe liegt ein gerader Bund richtig an. Einen Formbund gibt es bei tieferer Leibhöhe.' : mass.bund === 'form' ? 'Der Formbund ist gebogen zugeschnitten und folgt der Hüfte.' : 'So tief steht ein gerader Bund oben leicht ab. Ein Formbund liegt besser an.';
+      $('#bundhin').textContent = !L.LEIB[mass.leib].tiefer ? 'Auf Taillenhöhe liegt ein gerader Bund richtig an. Wählst du den Formbund, rückt die Leibhöhe auf „Mittel“.' : mass.bund === 'form' ? 'Der Formbund ist gebogen zugeschnitten und folgt der Hüfte.' : 'So tief steht ein gerader Bund oben leicht ab. Ein Formbund liegt besser an.';
       for (const e of alle('[data-s]')) { const k = e.dataset.s, [a, b] = L.PASSFORM[k]; e.disabled = e.dataset.r < 0 ? mass[k] <= a : mass[k] >= b; } for (const e of alle('[data-o]')) { const v = mass[e.dataset.o]; e.textContent = v ? `${v > 0 ? 'stark' : 'flach'}, ${cm(v)} cm` : 'normal'; }
       $('.legende').hidden = an.modus !== '1'; $('#vergleich').setAttribute('aria-pressed', an.vergleich); alle('.schild').forEach((s) => { s.hidden = !an.vergleich; }); const vz = (x) => `${x > 0 ? '+' : '−'}${cm(x)} cm`; $('.schild.rechts').textContent = passt() ? [mass.gesaess && `Gesäß ${vz(mass.gesaess)}`, mass.bauch && `Bauch ${vz(mass.bauch)}`].filter(Boolean).join(', ') || 'Angepasst' : 'Noch keine Anpassung';
       const r = $('#rat'); r.hidden = !vorschlag; if (vorschlag) r.textContent = `Übernehmen: ${Object.entries(vorschlag).map(([k, v]) => `${k === 'gesaess' ? 'Gesäß' : k === 'bauch' ? 'Bauch' : 'Formbund'}${k === 'bund' ? '' : ' ' + vz(v)}`).join(', ')}`;
@@ -102,7 +102,7 @@ const AnprobeSeite = (function () {
 
     // ---------- Bedienung ----------
     const speichere = (neu) => { mass = { ...mass, ...neu }; o.merke(neu); };
-    for (const w of alle('[data-w]')) for (const b of w.children) b.onclick = () => { const k = w.dataset.w, v = b.dataset.v; if (wert(k) === v) return; if (MODELL.includes(k)) { speichere({ [k]: v }); hinweis(); } else { an[k] = v; if (FIGUR.includes(k)) koerper(); if (k === 'art' || FIGUR.includes(k)) merkeFigur(); } if (k === 'modus' || k === 'bereich') { malen = true; male(); } else aufbau(false); };
+    for (const w of alle('[data-w]')) for (const b of w.children) b.onclick = () => { const k = w.dataset.w, v = b.dataset.v; if (wert(k) === v) return; if (MODELL.includes(k)) { speichere(k === 'bund' && v === 'form' && !L.LEIB[mass.leib].tiefer ? { bund: v, leib: 'mittel', bundmass: 0 } : k === 'leib' ? { leib: v, bundmass: 0 } : { [k]: v }); hinweis(); } else { an[k] = v; if (FIGUR.includes(k)) koerper(); if (k === 'art' || FIGUR.includes(k)) merkeFigur(); } if (k === 'modus' || k === 'bereich') { malen = true; male(); } else aufbau(false); };
     const stelle = (k, d) => { const [a, b] = L.PASSFORM[k]; speichere({ [k]: klemm(mass[k] + d, a, b) }); }; for (const e of alle('[data-s]')) e.onclick = () => { stelle(e.dataset.s, 0.5 * e.dataset.r); aufbau(false); };
     $('#rat').onclick = () => { for (const [k, v] of Object.entries(vorschlag || {})) if (k === 'bund') speichere({ bund: v }); else stelle(k, v); aufbau(false); $('.befund').scrollIntoView({ block: 'nearest' }); };
     $('#vergleich').onclick = () => { an.vergleich = !an.vergleich; aufbau(false); }; $('#neu').onclick = () => aufbau(!o.ruhig);
