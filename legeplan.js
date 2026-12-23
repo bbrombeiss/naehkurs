@@ -3,6 +3,8 @@
 const Legeplan = (function () {
   'use strict';
   const RASTER = 0.5, LUFT = 0.5, WEBKANTE = 1.5, ZUSCHNITT = { seite: 1.5, innen: 1.5, mitte: 3, saum: 4, ohne: false, breite: 150, lage: 'doppelt', strich: false, karo: 0, einlauf: 3, notiz: '' };
+  // Jeans: überall Zugabe für die Kappnaht, schmaler Saum, mehr Einlaufen
+  const vorgabe = (modell) => (modell === 'jeans' ? { ...ZUSCHNITT, mitte: 1.5, saum: 3, einlauf: 5 } : ZUSCHNITT);
   const GRENZEN = { seite: [1, 3, 0.5], innen: [1, 3, 0.5], mitte: [1, 4, 0.5], saum: [2, 8, 0.5], breite: [80, 180, 5], karo: [0, 40, 1], einlauf: [0, 10, 1] };
   const drehe = (p, w) => p.map(([x, y]) => [x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w)]), kasten = (p) => Teile.kasten(p);
   const flaeche = (p) => Math.abs(p.reduce((s, q, i) => { const r = p[(i + 1) % p.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
@@ -10,7 +12,7 @@ const Legeplan = (function () {
   // Alle Teile aus einem Stoff, mit Fadenlauf senkrecht. zahl: so oft wird das Teil gebraucht
   function teile(R, art) {
     const bein = art === 'Oberstoff' ? [['Vorderhose', SZENEN._.zugV(R), R.vorn], ['Hinterhose', SZENEN._.zugH(R), R.hinten]].map(([name, u, T]) => ({ name, u, zahl: 2, bein: true, fest: R.yL, faden: [[0, R.yS + 8], [0, R.yK + 20]], naht: T.umriss })) : [];
-    const rest = Teile.klein(R).map((t) => { const z = t.wie.match(new RegExp(`(\\d) × ${art}`)), zahl = z ? +z[1] : art === 'Oberstoff' && t.name === 'Gürtelschlaufen' ? 1 : 0; return { name: t.name, u: t.umriss, zahl, faden: t.faden }; }).filter((t) => t.zahl);
+    const rest = Teile.klein(R).map((t) => { const z = t.wie.match(new RegExp(`(\\d) × ${art}`)), innen = art === 'Oberstoff' && t.wie.match(/(\d) × innen/), zahl = z ? +z[1] + (innen ? +innen[1] : 0) : art === 'Oberstoff' && t.name === 'Gürtelschlaufen' ? 1 : 0; return { name: t.name, u: t.umriss, zahl, faden: t.faden }; }).filter((t) => t.zahl);
     return [...bein, ...rest].map((t) => { const [a, b] = t.faden, w = Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0]); return { ...t, u: Math.abs(w) < 1e-6 ? t.u : drehe(t.u, w) }; });
   }
   // Eine Lage eines Teils: gespiegelt und um 0 oder 180 Grad gedreht, an den Nullpunkt geschoben, dazu je Rasterspalte der belegte Bereich
@@ -84,5 +86,5 @@ const Legeplan = (function () {
   const meter = (l) => (l / 100).toFixed(2).replace('.', ',') + ' m';
   // Für die Einkaufsliste
   const text = (R, wahl = {}) => { const z = { ...ZUSCHNITT, ...wahl }, r = rechne(R, z); return `Oberstoff, ${meter(z.breite)} breit: ` + (r ? `<strong>${meter(r.kaufen)}</strong> laut Legeplan mit deinen Maßen.` : '<strong>zu schmal für deine Maße.</strong> Stell bei „Zuschnitt“ eine andere Breite ein.'); };
-  return { ZUSCHNITT, GRENZEN, rechne, meter, text };
+  return { ZUSCHNITT, vorgabe, GRENZEN, rechne, meter, text };
 })();

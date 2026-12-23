@@ -19,7 +19,7 @@ Die App ist ein Gerüst für beliebig viele Kurse. Bisher gibt es vier Hosen: kl
 - `schnitt.js`: rechnet Vorder- und Hinterhose für alle Modelle, samt Anpassung an die Figur
 - `teile.js`: Bund, Besätze, Taschen und alle anderen Kleinteile
 - `anprobe-seite.js`: Befund der Anprobe. Jede Meldung hat eine Stelle am Schnitt (`ORT`) und eine Änderung (`rat`), daraus entstehen Marke und Karte im Bild. Namen und Grenzen der Passformwerte stehen einmal in `schnitt.js` (`PASSNAMEN`, `PASSFORM`).
-- `legeplan.js`: Legeplan und Stoffmenge für Stoffhose und Bundfaltenhose, dazu die Grenzen der Regler unter „Zuschnitt“. Soll ein weiterer Kurs den Bereich bekommen, in `app.js` bei `zuschneiden` eintragen und in `teile.js` prüfen, ob alle Zugaben mitgehen. Eigene Nahtzugaben stehen in `R.zu` und wirken nur auf Druck und Legeplan, nie auf die Animationen.
+- `legeplan.js`: Legeplan und Stoffmenge, dazu die Startwerte je Modell (`vorgabe`) und die Grenzen der Regler unter „Zuschnitt“. Soll ein weiterer Kurs den Bereich bekommen, in `app.js` bei `zuschneiden` eintragen und in `teile.js` prüfen, ob alle Zugaben mitgehen. Eigene Nahtzugaben stehen in `R.zu` und wirken nur auf Druck und Legeplan, nie auf die Animationen. Die Jeans speichert ihre Zugaben getrennt.
 - `druck.js`: macht daraus das PDF für A4 und für den Copyshop
 - `anprobe.js`: Puppe und Stoffberechnung der digitalen Anprobe
 - `anprobe-bild.js`: zeichnet Puppe und Hose
@@ -27,7 +27,7 @@ Die App ist ein Gerüst für beliebig viele Kurse. Bisher gibt es vier Hosen: kl
 
 ## Neue Hosenvarianten
 
-Beinform, Leibhöhe, Bund und Länge stehen oben in `schnitt.js` als Listen (`FORMEN`, `LEIB`, `BUND`, `LAENGE`). Ein neuer Eintrag in `FORMEN` erscheint von selbst auf der Schnittseite, in der Anprobe und im PDF. Leibhöhe, Bund, Länge und Anprobe gibt es bisher nur für das Modell `stoff`. In `FORMEN` ist `luft` die Weite, die das Knie mindestens mehr hat als das Bein. Reicht der Schnitt in großen Größen nicht, gibt er am Knie und am Saum zu.
+Beinform, Leibhöhe, Bund und Länge stehen oben in `schnitt.js` als Listen (`FORMEN`, `LEIB`, `BUND`, `LAENGE`). Ein neuer Eintrag in `FORMEN` erscheint von selbst auf der Schnittseite, in der Anprobe und im PDF. Diese Listen gelten nur für das Modell `stoff`. Die Jeans hat eigene Listen in `JEANS` (`jform`, `jleib`, `jbund`, `jlang`, `dehnung`), damit sich beide Hosen nicht gegenseitig verstellen. Die Anprobe gibt es bisher nur für `stoff`. In `FORMEN` ist `luft` die Weite, die das Knie mindestens mehr hat als das Bein. Reicht der Schnitt in großen Größen nicht, gibt er am Knie und am Saum zu.
 
 Die Animationen im Kurs zeigen die Grundform mit geradem Bund in der Taille. Den Formbund zeigt die Zusatzlektion in `szenen-formbund.js`, gezeichnet aus dem Schnitt mit den eingegebenen Maßen. Eine Lektion mit `extra: true` steht immer am Ende, zählt nicht zum Fortschritt und braucht keine Aufnahme. Lektionen ohne Aufnahme (Nummer fehlt in `aufnahmen`) laufen stumm.
 

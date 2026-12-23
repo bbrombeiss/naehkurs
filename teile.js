@@ -18,7 +18,7 @@ const Teile = (function () {
     const breit = Math.max(...seite(so[1] + 16).map((q) => q[0])), a = wo(so[0] - 9), e = bei(so[1] + 7), kurve = bez3(a, [a[0] + 0.5, a[1] + 5.5], [e[0] - 5.5, e[1] + 0.4], e, 20), l = wo(Math.min(so[0] - 11.5, breit - 15.4)), tief = so[1] + 25, u = bei(so[1] + 16), bes = wo(so[0] - 11.3), be = bei(e[1] + 6);
     const boden = kette(bez2(u, [u[0] - 0.5, tief], [u[0] - 5, tief], 8), gerade([u[0] - 5, tief], [l[0] + 3, tief]), bez2([l[0] + 3, tief], [l[0], tief], [l[0], tief - 3], 6)), links = [[l[0], tief - 3], l], zug = [be, ...bez3([be[0] - 0.01, be[1]], [be[0] - 9, be[1] + 0.6], [bes[0], bes[1] + 15], bes, 16).slice(1)];
     return { a, e, so, l, u, bes, be, kurve, boden, links, seite, tief,
-      vorn: [[[l, a], 1], [kurve, 1], [[e, ...seite(u[1]).filter((q) => q[1] > e[1] + 0.01)], 1.5], [boden, 1], [links, 1]], hinten: [[[l, a, so], 1], [seite(u[1]), 1.5], [boden, 1], [links, 1]], besatz: [[[bes, a, so], 1], [seite(be[1]), 1.5], [zug, 0]],
+      vorn: [[[l, a], 1], [kurve, 1], [[e, ...seite(u[1]).filter((q) => q[1] > e[1] + 0.01)], SEITE], [boden, 1], [links, 1]], hinten: [[[l, a, so], 1], [seite(u[1]), SEITE], [boden, 1], [links, 1]], besatz: [[[bes, a, so], 1], [seite(be[1]), SEITE], [zug, 0]],
       muenze: (() => { const x = so[0] - 8.9, y = wo(so[0] - 8.9)[1] + 2.6; return [[x, y], [x + 7, y], [x + 6.6, y + 8.5], [x + 0.4, y + 8.5]]; })() };
   }
   const TASCHE = [[-7, 0], [7, 0], [6.1, 12.8], [0, 15.2], [-6.1, 12.8]];
@@ -66,12 +66,13 @@ const Teile = (function () {
     ];
   }
   // Formbund der Jeans: gleichmäßiger Bogen, je Hälfte ein Stück mit Naht in der hinteren Mitte, der Untertritt sitzt rechts. s: Weg ab der vorderen Mitte an der Unterkante, h: Höhe darüber
+  const KAPP = (R) => R.zu?.mitte ?? 1.5; // Zugabe an Gesäß- und Sattelnaht der Jeans
   function jeansFormbund(R) {
     const { unten, oben } = R.jeansbund, l = R.werte.bundweite / 2, H = Schnitt.BUNDHOEHE, th = Math.max(0.002, (l - oben / unten * l) / H), r = l / th, P = (s, h) => (s < 0 ? [s, H - h] : [(r - h) * Math.sin(s / r), H - r + (r - h) * Math.cos(s / r)]), bogen = (h) => Array.from({ length: 25 }, (_, i) => P(l * i / 24, h)), v = kante(R.vorn) - 0.25;
     const halb = (rechts) => {
       const a = rechts ? -3.5 : 0, o = bogen(H), u = bogen(0); if (rechts) { o.unshift([a, 0]); u.unshift([a, H]); }
       const quer = (s, t, d) => ({ l: [[P(s, 0), P(s, H)], 'd'], w: [...P(s - d, H / 2), t, 3, 'middle', 90 - s / r * 180 / Math.PI] }), sn = quer(v, 'Seitennaht', 0.25), vm = quer(0, 'vordere Mitte', rechts ? 0.25 : -0.55), hm = quer(l, 'hintere Mitte', 0.35), m = P(v / 2, 2.6), sp = (q) => [-q[0], q[1]], n = rechts ? sp : (q) => q;
-      const kanten = [[o, 1], [[P(l, H), P(l, 0)], 1.5], [[...u].reverse(), 1], [[[a, H], [a, 0]], 1]], worte = [sn.w, vm.w, hm.w, ...(rechts ? [[-1.8, H / 2, 'Untertritt', 3, 'middle', 90]] : [])];
+      const kanten = [[o, 1], [[P(l, H), P(l, 0)], KAPP(R)], [[...u].reverse(), 1], [[[a, H], [a, 0]], 1]], worte = [sn.w, vm.w, hm.w, ...(rechts ? [[-1.8, H / 2, 'Untertritt', 3, 'middle', 90]] : [])];
       return baue(rechts ? 'Formbund rechts, mit Untertritt' : 'Formbund links', '1 × Oberstoff außen, 1 × innen gegengleich, 1 × Einlage ohne Zugabe', rechts ? kanten.map(([p, z]) => [p.map(sp).reverse(), z]).reverse() : kanten,
         { linien: [[sn.l[0].map(n), 'd'], ...(rechts ? [[vm.l[0].map(n), 'd']] : [])], worte: worte.map((w) => (rechts ? [-w[0], w[1], w[2], w[3], w[4], 180 - w[5]] : w)), faden: [n([1.2, 0.5]), n([1.2, H - 0.5])], tx: n(m)[0], ty: m[1], eng: 1.2 });
     };
@@ -81,7 +82,7 @@ const Teile = (function () {
     const e = eingriff(R), s = R.sattel, l = R.werte.bundweite, v = kante(R.vorn) - 0.25, m = (s.unten[0][0] + s.unten[s.unten.length - 1][0]) / 2, my = (s.oben[Math.floor(s.oben.length / 2)][1] + s.unten[Math.floor(s.unten.length / 2)][1]) / 2, taille = [TASCHE.slice(0, 2), TASCHE.slice(1, 3), TASCHE.slice(2, 4), TASCHE.slice(3, 5), [TASCHE[4], TASCHE[0]]], k = gesaessPlatz(R).k, mz = [[0, 0], [7, 0], [6.6, 8.5], [0.4, 8.5]], fd = [[e.l[0] + 1.5, e.so[1] + 4], [e.l[0] + 1.5, e.so[1] + 19]];
     const st = (x, t) => [[[[x, 0], [x, 8]], 'd'], [x - 0.25, 4, t, 3, 'middle', 90]], marken = [st(l, 'vordere Mitte'), st(v, 'Seitennaht'), st(l / 2, 'hintere Mitte'), st(l - v, 'Seitennaht')];
     return [
-      baue('Sattel', '2 × Oberstoff, gegengleich', [[s.oben, 1], [s.seite, 1.5], [[...s.unten].reverse(), 1.5], [[...s.mitte].reverse(), 1.5]], { faden: [[m, my - 1.6], [m, my + 1.6]], worte: [[s.mitte[0][0] + 1, (s.mitte[0][1] + s.mitte[s.mitte.length - 1][1]) / 2, 'hintere Mitte', 3, 'middle', 90]], tx: m - 4.8, ty: my + 0.3 }),
+      baue('Sattel', '2 × Oberstoff, gegengleich', [[s.oben, 1], [s.seite, SEITE], [[...s.unten].reverse(), KAPP(R)], [[...s.mitte].reverse(), KAPP(R)]], { faden: [[m, my - 1.6], [m, my + 1.6]], worte: [[s.mitte[0][0] + 1, (s.mitte[0][1] + s.mitte[s.mitte.length - 1][1]) / 2, 'hintere Mitte', 3, 'middle', 90]], tx: m - 4.8, ty: my + 0.3 }),
       baue('Vordertasche, vorderer Beutel', '2 × Taschenfutter, gegengleich', e.vorn, { faden: fd, tx: (e.l[0] + e.so[0]) / 2 + 0.6, ty: e.tief - 7 }),
       baue('Vordertasche, hinterer Beutel', '2 × Taschenfutter, gegengleich', e.hinten, { faden: fd, linien: [[e.kurve, 'd']], tx: (e.l[0] + e.so[0]) / 2 + 0.6, ty: e.tief - 7 }),
       baue('Vordertasche, Hüftteil', '2 × Oberstoff, gegengleich', e.besatz, { linien: [[e.kurve, 'd'], [[...e.muenze, e.muenze[0]], 'd']], faden: [[e.so[0] - 0.8, e.so[1] + 1.5], [e.so[0] - 0.8, e.so[1] + 9]], tx: e.so[0] - 5.6, ty: e.so[1] + 6.4, worte: [[e.muenze[0][0] + 3.5, e.muenze[0][1] + 7.9, 'Münztasche nur rechts', 3, 'middle', 0]] }),

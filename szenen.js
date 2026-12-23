@@ -6,7 +6,7 @@ const SZENEN = (function () {
   const drehe = (p, m, w) => p.map((q) => { const x = q[0] - m[0], y = q[1] - m[1]; return [m[0] + x * Math.cos(w) - y * Math.sin(w), m[1] + x * Math.sin(w) + y * Math.cos(w)]; });
   // R.zu: eigene Nahtzugaben für Druck und Legeplan. Die Animationen zeigen immer die üblichen.
   const OHNE = { taille: 0, seite: 0, saum: 0, innen: 0, mitte: 0 }, KONTUR = (R) => ({ taille: 1, seite: R.zu?.seite ?? 1.5, saum: R.zu?.saum ?? (R.modell === 'jeans' ? 3 : 4), innen: R.zu?.innen ?? 1.5 });
-  const zugV0 = (R) => R.zu?.ohne ? zugabe(R.vorn, OHNE) : zugabe(R.vorn, { ...KONTUR(R), mitte: R.modell === 'jeans' ? 1.5 : 1 }), zugH0 = (R) => R.zu?.ohne ? zugabe(R.hinten, OHNE) : zugabe(R.hinten, R.modell === 'jeans' ? { ...KONTUR(R), taille: 1.5, mitte: 1.5 } : { ...KONTUR(R), mitte: R.modell === 'gummi' ? 1 : (u) => 1 + ((R.zu?.mitte ?? 3) - 1) * sanft((u - 0.45) * 2.2) });
+  const zugV0 = (R) => R.zu?.ohne ? zugabe(R.vorn, OHNE) : zugabe(R.vorn, { ...KONTUR(R), mitte: R.modell === 'jeans' ? 1.5 : 1 }), zugH0 = (R) => R.zu?.ohne ? zugabe(R.hinten, OHNE) : zugabe(R.hinten, R.modell === 'jeans' ? { ...KONTUR(R), taille: R.zu?.mitte ?? 1.5, mitte: R.zu?.mitte ?? 1.5 } : { ...KONTUR(R), mitte: R.modell === 'gummi' ? 1 : (u) => 1 + ((R.zu?.mitte ?? 3) - 1) * sanft((u - 0.45) * 2.2) });
   // Für den Druck: der Saumumschlag wird an der Saumlinie gespiegelt, damit er sich bei schmal zulaufendem oder ausgestelltem Bein glatt einlegen lässt
   function umschlag(R, T, zug) {
     const z = R.zu?.saum; if (!z || R.zu.ohne) return zug(R); const u = zug({ ...R, zu: { ...R.zu, saum: 0 } }), nah = (p) => u.reduce((b, q, i) => (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(u[b][0] - p[0], u[b][1] - p[1]) ? i : b), 0);
