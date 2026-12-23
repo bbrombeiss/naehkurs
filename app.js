@@ -1,0 +1,135 @@
+(function () {
+  'use strict';
+  const app = document.getElementById('app'), param = new URLSearchParams(location.search), { sanft, farbe } = Werkbank;
+  const $ = (s) => app.querySelector(s), alle = (s) => [...app.querySelectorAll(s)], bei = (s, fn, e = 'click') => $(s)?.addEventListener(e, fn);
+  const speicher = {
+    lies(k, sonst) { try { return JSON.parse(localStorage.getItem('hose.' + k)) ?? sonst; } catch { return sonst; } },
+    setze(k, v) { try { localStorage.setItem('hose.' + k, JSON.stringify(v)); } catch { /* privater Modus */ } },
+  };
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let mass = { ...Schnitt.STANDARD, ...speicher.lies('mass', {}) }, stoff = STOFFE[speicher.lies('stoff', '')] ? speicher.lies('stoff') : 'aubergine', R = Schnitt.rechne(mass);
+  const fertig = new Set(speicher.lies('fertig', [])), kennung = (l, s) => LEKTIONEN[l].id + '.' + LEKTIONEN[l].schritte[s].szene;
+  const ALLE = LEKTIONEN.flatMap((l, i) => l.schritte.map((s, j) => [i, j]));
+
+  function faerbe() { const w = document.documentElement.style, o = STOFFE[stoff].ober; w.setProperty('--stoff', o); w.setProperty('--knopf', stoff === 'kamel' ? farbe(o, -0.3) : o); w.setProperty('--hauch', farbe(o, 0.9)); w.setProperty('--faden', STOFFE[stoff].faden); }
+
+  // ---------- Bühne: spielt eine Szene auf einer Leinwand ab ----------
+  function buehne(leinwand, name, { laut, schleife = true } = {}) {
+    const S = SZENEN[name], ctx = leinwand.getContext('2d'), o = { t: 0, laeuft: true, dreh: 0, name }; let zuletzt = 0, halt = 0, weg = false, W = 0, H = 0, dpr = 1;
+    const miss = () => { const r = leinwand.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2.5); W = r.width; H = r.height; const w = Math.round(W * dpr), h = Math.round(H * dpr); if (leinwand.width !== w || leinwand.height !== h) { leinwand.width = w; leinwand.height = h; } };
+    o.zeichne = () => {
+      if (W < 2 || H < 2) return; const rd = 10, feld = { x: rd, y: rd, w: W - 2 * rd, h: H - 2 * rd }, ganz = { x: 0, y: 0, w: W, h: H }, b = Werkbank.bank(ctx, S.box || S.flach ? feld : ganz, dpr, STOFFE[stoff]); b.zeit = zuletzt / 1000 || 1;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, leinwand.width, leinwand.height); if (S.box) { b.sicht(...S.box); b.tisch(S.papier); }
+      S.m(b, (a, z) => sanft((o.t - a) / (z - a)), o.t, { R, stoffe: STOFFE[stoff], feld: ganz, dpr, dreh: o.dreh });
+    };
+    const bild = (jetzt) => {
+      if (weg || !leinwand.isConnected) return; requestAnimationFrame(bild); const dt = Math.min(0.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt; if (document.hidden) return;
+      if (o.laeuft) { if (o.t < S.d) { o.t = Math.min(S.d, o.t + dt); halt = 0; } else if (schleife && (halt += dt) > 3) o.t = 0; } else if (o.stand === o.t && !o.neu) return;
+      const r = leinwand.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; o.stand = o.t; o.neu = false; o.zeichne(); if (laut) laut(o.t / S.d, o);
+    };
+    miss(); const ro = new ResizeObserver(() => { miss(); o.neu = true; o.zeichne(); }); ro.observe(leinwand); o.d = S.d; o.ende = () => { weg = true; ro.disconnect(); };
+    if (ruhig && S.d < 1e8) { o.t = S.d; o.laeuft = false; o.neu = true; }
+    // Mit dem Finger drehen (nur 3D-Bilder reagieren darauf), Tippen hält an
+    let f = null; leinwand.addEventListener('pointerdown', (e) => { f = { x: e.clientX, y: e.clientY, d: o.dreh, w: false }; }); const mv = (e) => { if (!f) return; if (Math.abs(e.clientX - f.x) > 6) f.w = true; if (f.w) { o.dreh = f.d + (e.clientX - f.x) * 0.011; o.neu = true; } }, up = (e) => { if (f && !f.w && e.type === 'pointerup' && Math.abs(e.clientY - f.y) < 8 && o.tipp) o.tipp(); f = null; };
+    leinwand.addEventListener('pointermove', mv); leinwand.addEventListener('pointerup', up); leinwand.addEventListener('pointercancel', up); leinwand.addEventListener('pointerleave', up);
+    requestAnimationFrame((z) => { zuletzt = z; bild(z); }); return o;
+  }
+
+  let spiel = null, sperre = null;
+  async function wach() { try { sperre = await navigator.wakeLock?.request('screen'); } catch { sperre = null; } }
+  function zeige(html, art = '') { spiel?.ende(); spiel = null; Klang.still(); document.body.className = art; app.innerHTML = html; scrollTo(0, 0); const h = $('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  const ICON = { zu: 'M6 6l12 12M18 6L6 18', ton: 'M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11', stumm: 'M4 10v4h3.500L12 18V6L7.500 10zM16 9.500l5 5M21 9.500l-5 5', zurueck: 'M14.500 5.500L8 12l6.500 6.500', weiter: 'M9.500 5.500L16 12l-6.500 6.500', nochmal: 'M5 12a7 7 0 107-7H8.500M11 2L8 5l3 3', pfeil: 'M9 6l6 6-6 6', haken: 'M5.500 12.500l4.200 4.200L18.500 8', los: 'M8.500 6v12l9.500-6z' };
+  const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+  const z1 = (x) => x.toFixed(1).replace('.', ',');
+  const wahl = () => `<div class="stoffe" role="radiogroup" aria-label="Stoff">${Object.entries(STOFFE).map(([k, s]) => `<button role="radio" aria-checked="${k === stoff}" aria-label="${s.name}" data-k="${k}" style="--f:${s.ober}"></button>`).join('')}<span aria-live="polite">${STOFFE[stoff].name}</span></div>`;
+  const waehle = () => alle('.stoffe button').forEach((b) => b.addEventListener('click', () => { stoff = b.dataset.k; speicher.setze('stoff', stoff); faerbe(); alle('.stoffe button').forEach((c) => c.setAttribute('aria-checked', c === b)); $('.stoffe span').textContent = STOFFE[stoff].name; if (spiel) spiel.neu = true; }));
+
+  // ---------- Weihnachtsgruß ----------
+  function gruss() {
+    const z = (i, n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1, schnee = Array.from({ length: 30 }, (_, i) => `<i style="left:${(z(i, 1) * 100).toFixed(1)}%;--g:${(2 + z(i, 2) * 4).toFixed(1)}px;--d:${(11 + z(i, 4) * 13).toFixed(1)}s;--v:-${(z(i, 5) * 24).toFixed(1)}s"></i>`).join('');
+    zeige(`<div class="schnee" aria-hidden="true">${schnee}</div><section class="held"><canvas class="bild" aria-hidden="true"></canvas><div class="wort"><h1>${GRUSS.titel}</h1>${GRUSS.text.map((t) => `<p>${t}</p>`).join('')}${GRUSS.unterschrift ? `<p><strong>${GRUSS.unterschrift}</strong></p>` : ''}${wahl()}<button class="haupt">Auspacken</button></div></section>`, 'nacht');
+    spiel = buehne($('.bild'), 'geschenk'); waehle(); bei('.haupt', () => { speicher.setze('begruesst', true); start(); });
+  }
+
+  // ---------- Startseite ----------
+  const naechster = () => { const l = speicher.lies('zuletzt', null), i = l ? ALLE.findIndex(([a, b]) => kennung(a, b) === l) : -1; if (i >= 0 && !fertig.has(l)) return ALLE[i]; return ALLE.slice(i + 1).find(([a, b]) => !fertig.has(kennung(a, b))) || ALLE.find(([a, b]) => !fertig.has(kennung(a, b))) || null; };
+  function start(offen = -1) {
+    const std = new Date().getHours(), n = naechster(), neu = !fertig.size && !speicher.lies('zuletzt', null), installiert = navigator.standalone || matchMedia('(display-mode: standalone)').matches, iphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    zeige(`<section class="held"><canvas class="bild" role="img" aria-label="Drehbare Hose in deinem Stoff"></canvas><div class="wort"><h1>${std < 11 ? 'Guten Morgen' : std < 18 ? 'Guten Tag' : 'Guten Abend'}, Mama</h1>
+        <p>${neu ? 'Zehn Lektionen für eine klassische Stoffhose. Du kannst vorn anfangen oder direkt zu der Technik springen, die du gerade brauchst.' : n ? (fertig.size ? `Du hast ${fertig.size} von ${ALLE.length} Schritten erledigt.` : 'Mach dort weiter, wo du aufgehört hast.') : 'Du hast alle Schritte erledigt. Die nächste Hose geht noch schneller.'}</p>${wahl()}
+        <button class="haupt" id="los">${neu ? 'Kurs beginnen' : n ? `Weiter: ${LEKTIONEN[n[0]].schritte[n[1]].titel}` : 'Von vorn beginnen'}</button><button class="neben" id="mass">Schnitt nach deinen Maßen</button></div></section>
+      <section class="blatt">${iphone && !installiert ? '<p class="hinweis"><strong>Als App sichern:</strong> Tippe in Safari auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm“.</p>' : ''}
+        <h2>Lektionen</h2><div class="lektionen">${LEKTIONEN.map((l, i) => { const d = l.schritte.filter((s, j) => fertig.has(kennung(i, j))).length; return `<details ${i === offen ? 'open' : ''}><summary><b>${i + 1}</b><span><strong>${l.titel}</strong><small>${l.kurz}</small></span><em class="${d === l.schritte.length ? 'voll' : ''}">${d === l.schritte.length ? icon('haken') + '<span class="nur">erledigt</span>' : `${d}/${l.schritte.length}`}</em></summary>
+          <ol>${l.schritte.map((s, j) => `<li><button data-l="${i}" data-s="${j}"><span>${s.titel}</span>${fertig.has(kennung(i, j)) ? icon('haken') + '<span class="nur">erledigt</span>' : icon('pfeil')}</button></li>`).join('')}</ol><p class="andere"><strong>Andere Hose?</strong> ${l.andere}</p></details>`; }).join('')}</div>
+        <h2>Bereitlegen</h2><ul class="punkte"><li>Oberstoff: 1,50 m breit, etwa 2 × Hosenlänge plus 30 cm. Glatte Wolle oder Wollmischung mit etwas Stand.</li><li>Nessel fürs Probemodell, Taschenfutter, Futterstoff für den Innenbund</li><li>Bundeinlage 4 cm, leichte Bügeleinlage, Nahtband</li><li>Hosenreißverschluss 18 cm, Haken und Steg</li><li>Heftgarn, Bügeltuch, Bügelkissen, rundes Bügelholz</li></ul>
+        <h2>Gut zu wissen</h2><ul class="punkte"><li>Tippe auf eine Animation, um sie anzuhalten. Mit dem Regler darunter springst du an jede Stelle.</li><li>Hosen in 3D kannst du mit dem Finger drehen.</li><li>Alle Maße sind Richtwerte für eine klassische Hose. Dein Auge und das Nesselmodell haben das letzte Wort.</li><li>Hörst du nichts? Stell die Lautstärke höher und prüf das Tonsymbol im Kurs.</li></ul>
+        <p class="ende"><button class="text" id="gruss">Weihnachtsgruß noch einmal lesen</button></p></section>`);
+    spiel = buehne($('.bild'), 'start'); waehle();
+    bei('#los', () => { const z = n || ALLE[0]; oeffne(...z); }); bei('#mass', () => masse()); bei('#gruss', gruss); alle('ol button').forEach((b) => b.addEventListener('click', () => oeffne(+b.dataset.l, +b.dataset.s)));
+    if (offen >= 0) $('details[open]')?.scrollIntoView({ block: 'center' });
+  }
+
+  // ---------- Schritt ----------
+  let hier = null;
+  function oeffne(l, s) { Klang.start(); wach(); schritt(l, s); }
+  function schritt(l, s) {
+    const L = LEKTIONEN[l], x = L.schritte[s], i = ALLE.findIndex(([a, b]) => a === l && b === s); hier = [l, s]; speicher.setze('zuletzt', kennung(l, s));
+    zeige(`<section class="kurs"><header><button class="rund" id="zu" aria-label="Zur Übersicht">${icon('zu')}</button><div class="wo"><span>${l + 1}. ${L.titel}</span><div class="schritte" role="img" aria-label="Schritt ${s + 1} von ${L.schritte.length}">${L.schritte.map((_, j) => `<i class="${j < s ? 'war' : j === s ? 'jetzt' : ''}"></i>`).join('')}</div></div><button class="rund" id="ton" aria-pressed="${Klang.an}" aria-label="Stimme">${icon(Klang.an ? 'ton' : 'stumm')}</button></header>
+      <div class="film"><canvas class="bild" role="img" aria-label="Animation: ${x.titel}"></canvas><button class="spiel" hidden aria-label="Animation fortsetzen">${icon('los')}</button><input type="range" min="0" max="1000" value="0" aria-label="Stelle in der Animation"></div>
+      <div class="lese"><h1>${x.titel}</h1><p class="haupttext">${x.text}</p>${x.masse?.length ? `<ul class="masse">${x.masse.map((m) => `<li>${m}</li>`).join('')}</ul>` : ''}${l === 0 ? '<button class="text" id="mass">Mit deinen Maßen rechnen</button>' : ''}<aside><h2>Meisterkniff</h2><p>${x.kniff}</p></aside></div>
+      <footer><button class="rund" id="zurueck" aria-label="Voriger Schritt" ${i ? '' : 'disabled'}>${icon('zurueck')}</button><button class="rund" id="nochmal" aria-label="Noch einmal zeigen und vorlesen">${icon('nochmal')}</button><button class="haupt" id="weiter">${i === ALLE.length - 1 ? 'Fertig' : s === L.schritte.length - 1 ? 'Nächste Lektion' : 'Weiter'}</button></footer></section>`, 'imkurs');
+    const r = $('input[type=range]'), p = $('.spiel'); let zieht = false;
+    const o = spiel = buehne($('.bild'), x.szene, { laut: (n) => { if (!zieht) { r.value = n * 1000; r.style.setProperty('--n', n * 100 + '%'); } } });
+    const pause = (an) => { o.laeuft = !an; p.hidden = !an; }; o.tipp = () => pause(o.laeuft); p.addEventListener('click', () => pause(false)); if (!o.laeuft) p.hidden = false;
+    r.addEventListener('input', () => { zieht = true; pause(true); o.t = r.value / 1000 * o.d; r.style.setProperty('--n', r.value / 10 + '%'); }); r.addEventListener('change', () => { zieht = false; });
+    const lies = () => Klang.sprich(l + 1, `${x.titel}. ${x.text}`, () => { if (spiel === o) o.kniff = setTimeout(() => { if (spiel === o) { $('aside').classList.add('an'); $('aside').scrollIntoView({ block: 'end', behavior: ruhig ? 'auto' : 'smooth' }); Klang.sprich(l + 1, x.kniff, () => $('aside')?.classList.remove('an')); } }, 700); });
+    const stop = () => { clearTimeout(o.kniff); $('aside')?.classList.remove('an'); Klang.still(); };
+    const geh = (n) => { stop(); if (n >= ALLE.length) return geschafft(); if (n >= 0) schritt(...ALLE[n]); };
+    bei('#zu', () => { stop(); sperre?.release?.().catch(() => {}); start(l); }); bei('#zurueck', () => geh(i - 1)); bei('#weiter', () => { fertig.add(kennung(l, s)); speicher.setze('fertig', [...fertig]); geh(i + 1); });
+    bei('#nochmal', () => { stop(); pause(false); o.t = 0; Klang.start(); lies(); }); bei('#mass', () => { stop(); masse([l, s]); });
+    bei('#ton', () => { stop(); const an = Klang.schalte(); $('#ton').setAttribute('aria-pressed', an); $('#ton').innerHTML = icon(an ? 'ton' : 'stumm'); if (an) { Klang.start(); lies(); } });
+    Klang.lade(l + 1); if (s === L.schritte.length - 1 && LEKTIONEN[l + 1]) Klang.lade(l + 2); lies();
+  }
+  function geschafft() {
+    zeige(`<section class="held"><canvas class="bild" role="img" aria-label="Die fertige Hose"></canvas><div class="wort"><h1>Fertig!</h1><p>Deine Hose sitzt, und jede Naht darin ist von dir.</p><button class="haupt">Zur Übersicht</button></div></section>`); spiel = buehne($('.bild'), 'start'); Klang.sprich(LEKTIONEN.length, SCHLUSS); bei('.haupt', () => start());
+  }
+
+  // ---------- Schnitt nach Maß ----------
+  const FELDER = [['taille', 'Taillenumfang', 'Um die schmalste Stelle'], ['huefte', 'Hüftumfang', 'An der stärksten Stelle'], ['hueftTiefe', 'Hüfttiefe', 'Seitlich, Taille bis Hüfte'], ['sitz', 'Sitzhöhe', 'Im Sitzen, Taille bis Stuhlfläche'], ['laenge', 'Seitenlänge', 'Taille bis Saum'], ['schritt', 'Schrittnaht', 'Nach Wunsch, zur Kontrolle']];
+  function masse(zurueck) {
+    let teil = 'vorn';
+    zeige(`<section class="mass"><header><button class="rund" id="zu" aria-label="Zurück">${icon('zurueck')}</button><h1>Schnitt nach Maß</h1></header><div class="links"><p>Trag Körpermaße in Zentimetern ein. Der Schnitt und alle Animationen rechnen sofort mit.</p>
+      <div class="form">${FELDER.map(([k, n, h]) => `<label for="f-${k}"><span>${n}<small>${h}</small></span><input id="f-${k}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${mass[k] ? String(mass[k]).replace('.', ',') : ''}" aria-describedby="e-${k}"></label><p class="fehler" id="e-${k}" hidden></p>`).join('')}</div>
+      <div class="wahl" role="radiogroup" aria-label="Hosenform">${Object.entries(Schnitt.FORMEN).map(([k, f]) => `<button role="radio" data-form="${k}" aria-checked="${k === mass.form}">${f.name}</button>`).join('')}</div><p class="kontrolle" aria-live="polite"></p><button class="text" id="leer">Auf Beispielmaße zurücksetzen</button></div>
+      <div class="rechts"><div class="wahl" role="radiogroup" aria-label="Schnittteil"><button role="radio" data-teil="vorn" aria-checked="true">Vorderhose</button><button role="radio" data-teil="hinten" aria-checked="false">Hinterhose</button></div><canvas class="bild plan" role="img" aria-label="Schnittzeichnung"></canvas><h2>Punkte zum Übertragen</h2><p>Abstand vom Hosenbruch und Höhe unter der Taille, ohne Nahtzugabe.</p><table><thead><tr><th>Punkt</th><th>vom Bruch</th><th>Höhe</th></tr></thead><tbody></tbody></table><h2>Kontrollwerte</h2><dl></dl></div></section>`);
+    const male = () => {
+      const T = R[teil], q = T.p, h = teil === 'hinten', c = (x) => `${z1(Math.abs(x))} <small>${Math.abs(x) < 0.05 ? '' : x < 0 ? 'zur Mitte' : 'zur Seite'}</small>`;
+      const pu = [['Mitte, Taille', q.mitteO], h ? ['Mitte, Beginn Bogen', q.mitteK] : ['Mitte, Hüftlinie', q.mitteH], ['Ecke für den Schrittbogen', q.ecke], ['Schrittspitze', q.spitze], ['Seite, Taille', q.seiteO], ['Seite, Hüftlinie', q.seiteH], ['Knie innen', q.kniI], ['Knie außen', q.kniA], ['Saum innen', q.sauI], ['Saum außen', q.sauA]];
+      $('tbody').innerHTML = pu.map(([n, p]) => `<tr><th scope="row">${n}</th><td>${c(p[0])}</td><td>${p[1] < -0.05 ? '+' + z1(-p[1]) + ' <small>über Taille</small>' : z1(Math.abs(p[1]))}</td></tr>`).join('');
+      const w = R.werte, ab = T.abnaeher; $('dl').innerHTML = [['Abstand Schrittbogen zur Ecke', h ? '4,5 cm' : '3 cm'], ['Abnäher', ab.length ? ab.map((a) => `${z1(a.w)} breit, ${a.l} lang`).join('<br>') : 'keiner'], ['Hüftweite der Hose', z1(w.hueftweite) + ' cm'], ['Bundweite', z1(w.bundweite) + ' cm'], ['Schrittnaht im Schnitt', z1(w.schrittnaht) + ' cm'], ['Saumweite', R.f.saum + ' cm']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+      const d = mass.schritt ? w.schrittnaht - mass.schritt : null; $('.kontrolle').textContent = d === null ? '' : d < -0.5 ? `Der Schnitt ist im Schritt ${z1(-d)} cm kürzer als dein Körpermaß. Verlängere zuerst die hintere Schrittspitze.` : d > 4 ? `Der Schnitt ist im Schritt ${z1(d)} cm länger als dein Körpermaß. Prüf am Nesselmodell, ob er zu tief sitzt.` : `Die Schrittnaht passt: ${z1(Math.abs(d))} cm ${d < 0 ? 'kürzer' : 'länger'} als dein Körpermaß.`;
+      SZENEN.plan.teil = teil; if (spiel) spiel.neu = true;
+    };
+    alle('.form input').forEach((e) => e.addEventListener('input', () => {
+      const k = e.dataset.k, [a, b] = Schnitt.GRENZEN[k], v = parseFloat(e.value.replace(',', '.')), leer = !e.value.trim(), m = $('#e-' + k), ok = leer ? k === 'schritt' : v >= (k === 'schritt' ? 45 : a) && v <= b; e.setAttribute('aria-invalid', !ok); m.hidden = ok; if (!ok) { m.textContent = `Bitte einen Wert zwischen ${k === 'schritt' ? 45 : a} und ${b} cm eintragen.`; return; }
+      const neu = { ...mass, [k]: leer ? 0 : v }; if (neu.sitz <= neu.hueftTiefe + 2) { m.hidden = false; m.textContent = 'Die Sitzhöhe muss mindestens 3 cm größer sein als die Hüfttiefe.'; return; } if (neu.huefte < neu.taille) { m.hidden = false; m.textContent = 'Der Hüftumfang muss mindestens so groß sein wie der Taillenumfang.'; return; } alle('.fehler').forEach((f) => { f.hidden = true; }); mass = neu; speicher.setze('mass', mass); R = Schnitt.rechne(mass); male();
+    }));
+    alle('[data-form]').forEach((b) => b.addEventListener('click', () => { mass.form = b.dataset.form; speicher.setze('mass', mass); R = Schnitt.rechne(mass); alle('[data-form]').forEach((c) => c.setAttribute('aria-checked', c === b)); male(); }));
+    alle('[data-teil]').forEach((b) => b.addEventListener('click', () => { teil = b.dataset.teil; alle('[data-teil]').forEach((c) => c.setAttribute('aria-checked', c === b)); male(); }));
+    bei('#leer', () => { mass = { ...Schnitt.STANDARD }; speicher.setze('mass', {}); R = Schnitt.rechne(mass); masse(zurueck); }); bei('#zu', () => (zurueck ? oeffne(...zurueck) : start()));
+    spiel = buehne($('.plan'), 'plan'); male();
+  }
+
+  // Zwei Bilder, die nur die App braucht
+  SZENEN.geschenk = { box: null, d: 1e9, m: (b, P, t, k) => SZENEN._.hose(b, k, { dreh: 0.5 + t * 0.35, von: -10, marken: [{ y: 6, band: 1, n: sanft(t / 1.8) }, { u: 0.25, von: -4, bis: k.R.yL, band: 1, n: sanft((t - 1.2) / 2.4) }, { u: 0.75, von: -4, bis: k.R.yL, band: 1, n: sanft((t - 1.2) / 2.4) }] }) };
+  SZENEN.plan = { box: null, flach: true, d: 0.01, papier: true, teil: 'vorn', m: (b, P, t, { R }) => {
+    const T = R[SZENEN.plan.teil], q = T.p, x0 = q.spitze[0] - 12, x1 = Math.max(q.seiteH[0], q.kniA[0]) + 13; b.sicht(x0, -7, x1 - x0, R.yL + 11); b.tisch(true); for (const y of [0, R.yH, R.yS, R.yK]) b.bleistift([[x0 + 9, y], [x1 - 10, y]], 1, { a: 0.35, w: 1 });
+    b.stoff(T.umriss, 'papier', { h: 0.5 }); b.bleistift([...T.umriss, T.umriss[0]], 1, { w: 2.6 }); b.bleistift([[0, -4], [0, R.yL + 2]], 1, { w: 1.4, strich: [8, 5] }); T.abnaeher.forEach((a) => b.bleistift([[a.m[0] - a.q[0] * a.w / 2, a.m[1] - a.q[1] * a.w / 2], [a.m[0] + a.r[0] * a.l, a.m[1] + a.r[1] * a.l], [a.m[0] + a.q[0] * a.w / 2, a.m[1] + a.q[1] * a.w / 2]], 1, { w: 2 }));
+    const c = SZENEN._.cm; b.mass([q[SZENEN.plan.teil === 'vorn' ? 'mitteH' : 'mitteK'][0], R.yH], [q.seiteH[0], R.yH], c(q.seiteH[0] - (SZENEN.plan.teil === 'vorn' ? q.mitteH[0] : R.xb))); b.mass([q.kniI[0], R.yK], [q.kniA[0], R.yK], c(q.kniA[0] - q.kniI[0])); b.mass([q.sauI[0], R.yL - 5], [q.sauA[0], R.yL - 5], c(q.sauA[0] - q.sauI[0])); b.mass([x1 - 5, 0], [x1 - 5, R.yS], c(R.yS)); b.mass([x1 - 5, R.yS], [x1 - 5, R.yL], c(R.yL - R.yS));
+  } };
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Klang.still(); else if (hier && document.body.classList.contains('imkurs')) wach(); });
+  addEventListener('keydown', (e) => { if (!document.body.classList.contains('imkurs') || e.target.matches('input')) return; if (e.key === 'ArrowRight') $('#weiter').click(); if (e.key === 'ArrowLeft') $('#zurueck').click(); });
+  faerbe(); if (param.get('lektion')) schritt(+param.get('lektion') - 1, (+param.get('schritt') || 1) - 1); else if (param.has('mass')) masse(); else if (speicher.lies('begruesst', false) || param.has('start')) start(); else gruss();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+})();
