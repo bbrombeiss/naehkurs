@@ -30,8 +30,8 @@ const AnprobeBild = (function () {
     const liste = (l) => { const von = new Uint32Array(n + 1), w = []; l.forEach((q, i) => { w.push(...q); von[i + 1] = w.length; }); return { von, w: Uint32Array.from(w) }; };
     const mi = new Set(N.mitte), glatt = liste(nk.map((q, i) => (q.length === 0 ? nb[i] : q.length === 2 && (!mi.has(i) || q.every((j) => mi.has(j))) ? q : []))), ring = liste(nb);
     // Rechte Seite der Bügelfalte: eigene Punkte. gr: Gruppe für die Normalen
-    const zweit = new Map(), gr = sim.slice(); let ng = n; const partner = []; for (let i = 0; i < d.length; i += 3) { const s = (Z.rUv[d[i]][0] + Z.rUv[d[i + 1]][0] + Z.rUv[d[i + 2]][0]) / 3; if (s <= 0 || N.teile[Z.rTeil[d[i]]].name === 'bund') continue;
-      for (let e = 0; e < 3; e++) { const v = d[i + e]; if (v >= nr || !aufFalz[sim[v]] || Math.abs(Z.rUv[v][0]) > 1e-6) continue; let z = zweit.get(v); if (z === undefined) { z = sim.length; zweit.set(v, z); sim.push(sim[v]); alt.push(v); gr.push(ng); partner.push([sim[v], ng++, sanft((Z.rUv[v][1] - N.R.yS + 4) / 26)]); } d[i + e] = z; } }
+    const { R } = N, bruchX = (y) => (R.m.beine || 0) * klemm((y - R.yK) / (R.yL - R.yK)), zweit = new Map(), gr = sim.slice(); let ng = n; const partner = []; for (let i = 0; i < d.length; i += 3) { const s = (Z.rUv[d[i]][0] + Z.rUv[d[i + 1]][0] + Z.rUv[d[i + 2]][0]) / 3 - bruchX((Z.rUv[d[i]][1] + Z.rUv[d[i + 1]][1] + Z.rUv[d[i + 2]][1]) / 3); if (s <= 0 || N.teile[Z.rTeil[d[i]]].name === 'bund') continue;
+      for (let e = 0; e < 3; e++) { const v = d[i + e]; if (v >= nr || !aufFalz[sim[v]] || Math.abs(Z.rUv[v][0] - bruchX(Z.rUv[v][1])) > 1e-6) continue; let z = zweit.get(v); if (z === undefined) { z = sim.length; zweit.set(v, z); sim.push(sim[v]); alt.push(v); gr.push(ng); partner.push([sim[v], ng++, sanft((Z.rUv[v][1] - N.R.yS + 4) / 26)]); } d[i + e] = z; } }
     const gn = Array.from({ length: ng }, () => new Set()); for (let i = 0; i < d.length; i += 3) for (let e = 0; e < 3; e++) { const a = gr[d[i + e]], b = gr[d[i + (e + 1) % 3]]; gn[a].add(b); gn[b].add(a); }
     const gv = new Uint32Array(ng + 1), gw = []; gn.forEach((q, i) => { gw.push(...q); gv[i + 1] = gw.length; });
     const n0 = sim.length, m = new Map(), ea = [], eb = [], gerade = [], ix = [], mitte = (a, b) => { const k = schluessel(a, b); let r = m.get(k); if (r === undefined) { r = n0 + ea.length; m.set(k, r); ea.push(a); eb.push(b); gerade.push(falz.has(schluessel(sim[a], sim[b])) ? 1 : 0); } return r; };
@@ -114,9 +114,11 @@ const AnprobeBild = (function () {
           gl.bindVertexArray(t.vao); if (!h) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(3, 8); } else gl.disable(gl.POLYGON_OFFSET_FILL); for (const sp of [1, -1]) { gl.uniform1f(o.sp, sp); gl.frontFace(sp > 0 ? gl.CW : gl.CCW); if (h) gl.bindTexture(gl.TEXTURE_2D, t.tex[sp > 0 ? 1 : 0]); gl.drawElements(gl.TRIANGLES, t.n, gl.UNSIGNED_INT, 0); } }
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(o.art, 2); gl.uniform1f(o.sp, 1); gl.bindVertexArray(boden.vao); gl.vertexAttrib3f(1, 0, -1, 0); const M2 = mal4(M, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -a.boden, 0, 1]); gl.uniformMatrix4fv(o.M, false, M2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
       });
-      gl.bindVertexArray(null);
+      gl.bindVertexArray(null); letzte = { M, n: ansichten.length, r };
     }
-    return { gl, puppe, hose, bild };
+    // Wo ein Punkt der Hose im Bild liegt, in Anteilen von Breite und Höhe, und wie sehr er zur Kamera zeigt
+    let letzte = null; const wo = (p, n, sp, i) => { const { M, r } = letzte, q = [p[0] * sp, -p[1], p[2]], f = (z) => M[z] * q[0] + M[4 + z] * q[1] + M[8 + z] * q[2] + M[12 + z], w = f(3); return { x: (i + (f(0) / w + 1) / 2) / letzte.n, y: (1 - f(1) / w) / 2, vorn: r[2][0] * n[0] * sp - r[2][1] * n[1] + r[2][2] * n[2] }; };
+    return { gl, wo, puppe, hose, bild };
   }
   return { neu };
 })();

@@ -18,6 +18,7 @@ Die App ist ein Gerüst für beliebig viele Kurse. Bisher gibt es vier Hosen: kl
 
 - `schnitt.js`: rechnet Vorder- und Hinterhose für alle Modelle, samt Anpassung an die Figur
 - `teile.js`: Bund, Besätze, Taschen und alle anderen Kleinteile
+- `anprobe-seite.js`: Befund der Anprobe. Jede Meldung hat eine Stelle am Schnitt (`ORT`) und eine Änderung (`rat`), daraus entstehen Marke und Karte im Bild. Namen und Grenzen der Passformwerte stehen einmal in `schnitt.js` (`PASSNAMEN`, `PASSFORM`).
 - `legeplan.js`: Legeplan und Stoffmenge für Stoffhose und Bundfaltenhose, dazu die Grenzen der Regler unter „Zuschnitt“. Soll ein weiterer Kurs den Bereich bekommen, in `app.js` bei `zuschneiden` eintragen und in `teile.js` prüfen, ob alle Zugaben mitgehen. Eigene Nahtzugaben stehen in `R.zu` und wirken nur auf Druck und Legeplan, nie auf die Animationen.
 - `druck.js`: macht daraus das PDF für A4 und für den Copyshop
 - `anprobe.js`: Puppe und Stoffberechnung der digitalen Anprobe

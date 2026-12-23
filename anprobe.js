@@ -25,26 +25,28 @@ const bauAnprobe = function (Schnitt) {
   // ---------- Puppe ----------
   // figur.gesaess: -1 flach, 0 normal, 1 stark; figur.bauch: 0 normal bis 1 stark. Taille und Hüfte bleiben dabei gleich.
   // figur.schenkel, figur.knie, figur.wade: Umfänge eines Beins in cm; ohne Angabe aus der Hüfte geschätzt
+  // figur.ruecken: -1 flach, 1 Hohlkreuz; figur.hueftform: 1 rund, -1 flach (zwischen Taille und Hüftlinie); figur.beine: 1 X-Beine, -1 O-Beine
   const beinMass = Schnitt.beinMass;
   function koerper(m, figur = {}, kor = { huefte: 1, schenkel: 1, knie: 1, wade: 1 }, lauf = 0) {
-    const T = m.taille, H = m.huefte, HZ = H * kor.huefte, yH = m.hueftTiefe, yc = m.sitz - 0.6, yF = m.laenge + 6, po = figur.gesaess || 0, bu = figur.bauch || 0, G0 = beinMass(H), ziel = { schenkel: figur.schenkel || G0.schenkel, knie: figur.knie || G0.knie, wade: figur.wade || G0.wade }, e = H / 102, OBEN = -17;
+    const T = m.taille, H = m.huefte, HZ = H * kor.huefte, yH = m.hueftTiefe, yc = m.sitz - 0.6, yF = m.laenge + 6, po = figur.gesaess || 0, bu = figur.bauch || 0, ru = figur.ruecken || 0, hf = figur.hueftform || 0, xo = figur.beine || 0, G0 = beinMass(H), ziel = { schenkel: figur.schenkel || G0.schenkel, knie: figur.knie || G0.knie, wade: figur.wade || G0.wade }, e = H / 102, OBEN = -17;
     const yK = yc + (yF - yc) * 0.46, yM = mix(yc, yK, 0.5), yW = mix(yK, yF, 0.28), yA = yF - 10, k = (p) => kurve(p.map(([y, w]) => [y, w * e]));
-    const umf = kurve([[-17, T + 13], [-9, T + 5], [-4, T + 0.6], [-2, T], [0, T], [yH * 0.42, T + (HZ - T) * 0.6 + 2 * bu], [yH * 0.75, HZ - (HZ - T) * 0.1 + 0.8 * bu], [yH, HZ]]);
+    const umf = kurve([[-17, T + 13], [-9, T + 5], [-4, T + 0.6], [-2, T], [0, T], [yH * 0.42, T + (HZ - T) * 0.6 + 2 * bu + (hf > 0 ? 5 : 3.5) * hf], [yH * 0.75, HZ - (HZ - T) * 0.1 + 0.8 * bu + 2 * hf], [yH, HZ]]);
     const fS = ziel.schenkel / (0.57 * H) * kor.schenkel, fK = ziel.knie / (0.375 * H) * kor.knie, fW = ziel.wade / (0.355 * H) * kor.wade; // Bein im Verhältnis zur Grundform
     const beinF = kurve([[yc, fS], [yc + 5, fS], [yM, mix(fS, fK, 0.45)], [yK, fK], [yW, fW], [yA, mix(1, fW, 0.45)], [yF, 1]]);
     const beinU = kurve([[yc, 0.585 * H], [yM, 0.5 * H], [yK, 0.37 * H], [yW, 0.355 * H], [yA, 0.22 * H], [yF, 0.23 * H]]);
     // Körperlinien von der Taille bis zum Knöchel: außen, vorn, hinten
-    const aussen = k([[-17, 14.6], [-4, 13.3], [0, 13.3], [yH * 0.5, 16.8], [yH, 18.8], [yc - 2, 18.7], [yc + 5, 17.9], [yM, 16.9], [yK, 14.2], [yW, 14.3], [yA, 12.9], [yF, 12.9]]);
-    const vorne = k([[-17, 10.6], [-4, 9], [0, 9.2 + 0.7 * bu], [yH * 0.5, 11 + 2.9 * bu], [yH, 9.8 + 1.7 * bu], [yc, 8.4], [yM, 8.2], [yK, 6], [yW, 3.6], [yA, 2.2], [yF, 2.4]]);
-    const gs = (p) => (po < 0 ? 3.4 : 2.6) * po * p, hinten = k([[-17, 10.4], [-4, 8.9], [0, 8.9], [yH * 0.45, 10.4 + gs(0.35)], [yH * 0.93, 14.6 + gs(1)], [yc - 2, 13.4 + gs(0.8)], [yc + 4, 10.6 + gs(0.15)], [yM, 9], [yK, 5.8], [yW, 7.6], [yA, 5.4], [yF, 5.6]]);
+    const aussen = k([[-17, 14.6], [-4, 13.3], [0, 13.3], [yH * 0.5, 16.8 + (hf > 0 ? 1.5 : 1.2) * hf], [yH, 18.8], [yc - 2, 18.7], [yc + 5, 17.9], [yM, 16.9], [yK, 14.2], [yW, 14.3], [yA, 12.9], [yF, 12.9]]);
+    const vorne = k([[-17, 10.6], [-4, 9], [0, 9.2 + 0.7 * bu + 0.5 * ru], [yH * 0.5, 11 + 2.9 * bu + 0.6 * ru], [yH, 9.8 + 1.7 * bu], [yc, 8.4], [yM, 8.2], [yK, 6], [yW, 3.6], [yA, 2.2], [yF, 2.4]]);
+    const gs = (p) => (po < 0 ? 3.4 : 2.6) * po * p, hinten = k([[-17, 10.4], [-4, 8.9 - 0.8 * ru], [0, 8.9 - 1.1 * ru], [yH * 0.45, 10.4 + gs(0.35) - 0.3 * ru], [yH * 0.93, 14.6 + gs(1) + 0.6 * ru], [yc - 2, 13.4 + gs(0.8)], [yc + 4, 10.6 + gs(0.15)], [yM, 9], [yK, 5.8], [yW, 7.6], [yA, 5.4], [yF, 5.6]]);
     const smin = (a, b, r) => { const h = Math.max(r - Math.abs(a - b), 0) / r; return Math.min(a, b) - h * h * r * 0.25; };
     const ell = (x, y, z, a, b, c) => { const p = x / a, q = y / b, r = z / c, k0 = Math.sqrt(p * p + q * q + r * r), k1 = Math.sqrt((p / a) ** 2 + (q / b) ** 2 + (r / c) ** 2); return k1 < 1e-9 ? -Math.min(a, b, c) : k0 * (k0 - 1) / k1; };
+    const achse = kurve(xo > 0 ? [[yc + 2, 0], [yK, -0.5 * xo], [yA, 3.2 * xo], [yF, 3.6 * xo]] : [[yc + 2, 0], [yK, -2.6 * xo], [yA, -0.2 * xo], [yF, 0]]); // X-Beine: Knie zusammen, Füße auseinander. O-Beine: Knie auseinander.
     // Beinquerschnitt: Tiefe aus den Körperlinien, Breite so, dass der Beinumfang stimmt
     const bein = (y) => { // Tiefe aus den Körperlinien, Breite aus dem Umfang; was seitlich nicht passt, geht zum Teil nach vorn und hinten
       const f = beinF(y), U = beinU(y) * f, au = aussen(y) + (f - 1) * 3, frei = mix(0.5, 1.4, sanft((y - yc) / 22)), um = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))), voll = (au - frei) / 2;
       let b = (vorne(y) + hinten(y)) / 2 * Math.pow(f, 0.8), a = b; for (let i = 0; i < 12; i++) a *= U / um(a, b);
       const zuviel = a - voll; a = voll + smin(zuviel, 0.4 * zuviel, 1); for (let i = 0; i < 12; i++) b *= U / um(a, b);
-      return { a, b, x: -smin(a - au, -a - frei, 1.5), z: (vorne(y) - hinten(y)) / 2 }; };
+      return { a, b, x: -smin(a - au, -a - frei, 1.5) + achse(y), z: (vorne(y) - hinten(y)) / 2 }; };
     const tab = new Map(), qs = (y) => { let q = tab.get(y); if (!q) { q = { l: bein(Math.max(y, yc)), a: aussen(y), v: vorne(y), h: hinten(y) }; if (y < yc) { const s = sanft((y - yH) / (yc - yH)); q.l = { ...q.l, b: (q.v + q.h) / 2 * mix(0.88, 1, s), z: (q.v - q.h) / 2, a: mix(q.a / 2, q.l.a, s), x: mix(q.a / 2, q.l.x, s) }; } tab.set(y, q); } return q; };
     const bx = (y) => bein(Math.max(y, yc)).x, bz = (y) => bein(Math.max(y, yc)).z;
     const roh = (x, y, z) => {
@@ -87,7 +89,7 @@ const bauAnprobe = function (Schnitt) {
     const beinUmfang = (y) => { const { x: cx, z: cz } = bein(y), p = []; for (let i = 0; i < 48; i++) { const w = i / 48 * 2 * Math.PI, c = Math.cos(w), s = Math.sin(w); let a = 0, b = 30; for (let k = 0; k < 20; k++) { const q = (a + b) / 2; if (cx + c * q > 0 && feld(cx + c * q, y, cz + s * q)[0] < 0) a = q; else b = q; } p.push([c * a, s * a]); } return p.reduce((s, q, i) => { const n = p[(i + 1) % 48]; return s + Math.hypot(q[0] - n[0], q[1] - n[1]); }, 0); };
     const ist = { huefte: umfang(yH), schenkel: beinUmfang(yc + 4), knie: beinUmfang(yK), wade: beinUmfang(yW) };
     if (lauf < 4) { const z = { huefte: H, ...ziel }, neu = {}; let ab = 0; for (const k in ist) { const f = z[k] / ist[k]; ab = Math.max(ab, Math.abs(f - 1)); neu[k] = kor[k] * f; } if (ab > 0.004) return koerper(m, figur, neu, lauf + 1); } fuelle(() => true); normiere(() => true); // nachmessen und nachstellen, bis die Maße stimmen
-    return { m, figur, feld, bauch: bu, yW, bx, bz, yc, yF, yK, yH, oben: OBEN, umfang, ist, ziel, gitter: { D, NX, NY, NZ, X0, Y0, Z0, I } };
+    return { m, figur, feld, bauch: bu, neigung: 1.2 * Math.max(0, ru) + 0.8 * Math.min(0, ru), yW, bx, bz, yc, yF, yK, yH, oben: OBEN, umfang, ist, ziel, gitter: { D, NX, NY, NZ, X0, Y0, Z0, I } };
   }
 
   // Oberfläche der Puppe als Netz (Surface Nets), nur x >= 0
@@ -150,14 +152,14 @@ const bauAnprobe = function (Schnitt) {
         const n = zahl([von, li]), g = teilung([von, li], n), gi = [vId, ...folge(n)]; dazu(g, gi); kante.push(...gi.slice(1)); const o = gi[n], k = zahl([li, sp]), ki = [o, ...folge(k)]; dazu(teilung([li, sp], k), ki); dazu(teilung([sp, re], k), [...ki].reverse()); von = re; vId = o; }
       { const n = zahl([von, T.p.seiteO]), gi = [vId, ...folge(n - 1), naht.seite[0]]; dazu(teilung([von, T.p.seiteO], n), gi); kante.push(...gi.slice(1)); }
       dazu(teilung(T.seite, nSeite), naht.seite);
-      const s1 = [T.p.sauA, [0, R.yL]], s2 = [[0, R.yL], T.p.sauI], ns = zahl(s1), mId = neu(); dazu(teilung(s1, ns), [naht.seite[nSeite], ...folge(ns - 1), mId]); dazu(teilung(s2, ns), [mId, ...folge(ns - 1), naht.innen[nI1 + nI2]]);
+      const bruchX = (y) => (R.m.beine || 0) * klemm((y - R.yK) / (R.yL - R.yK)), s1 = [T.p.sauA, [bruchX(R.yL), R.yL]], s2 = [[bruchX(R.yL), R.yL], T.p.sauI], ns = zahl(s1), mId = neu(); dazu(teilung(s1, ns), [naht.seite[nSeite], ...folge(ns - 1), mId]); dazu(teilung(s2, ns), [mId, ...folge(ns - 1), naht.innen[nI1 + nI2]]);
       const inn = [...teilung(T.innen.slice(0, 21), nI1), ...teilung(T.innen.slice(20), nI2).slice(1)].reverse(); dazu(inn, [...naht.innen].reverse());
       const nm = zahl(T.mitte), mi = teilung([...T.mitte].reverse(), nm), mid = [naht.innen[0], ...folge(nm - 1), anfang]; dazu(mi.slice(0, -1), mid.slice(0, -1)); mitte0.push(...mid.slice(0, -1));
       // Innere Punkte: Bügelfalte als eigene Reihe, sonst Dreiecksraster
       const pt = [...rand], pid = [...id], nah = (q, d) => { for (const r of rand) if ((r[0] - q[0]) ** 2 + (r[1] - q[1]) ** 2 < d * d) return true; return false; };
-      const yB = name === 'vorn' ? (T.abnaeher.length ? T.abnaeher[0].l : 6) + 3 : R.yS + 2, nb = Math.round((R.yL - yB) / h); for (let i = 0; i < nb; i++) { const q = [0, yB + (R.yL - yB) * i / nb]; pt.push(q); const k = neu(); pid.push(k); falte.push(k); } falte.push(mId);
+      const yB = name === 'vorn' ? (T.abnaeher.length ? T.abnaeher[0].l : 6) + 3 : R.yS + 2, nb = Math.round((R.yL - yB) / h); for (let i = 0; i < nb; i++) { const y = yB + (R.yL - yB) * i / nb, q = [bruchX(y), y]; pt.push(q); const k = neu(); pid.push(k); falte.push(k); } falte.push(mId);
       const xs = rand.map((q) => q[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...rand.map((q) => q[1])), dy = h * Math.sqrt(3) / 2;
-      for (let j = 0, y = y0 + dy / 2; y < R.yL; y += dy, j++) for (let x = x0 + (j % 2 ? h / 2 : 0); x < x1; x += h) { const q = [x, y]; if (y > yB - h * 0.6 && Math.abs(x) < h * 0.6) continue; if (drin(q, rand) && !nah(q, h * 0.66)) { pt.push(q); pid.push(neu()); } }
+      for (let j = 0, y = y0 + dy / 2; y < R.yL; y += dy, j++) for (let x = x0 + (j % 2 ? h / 2 : 0); x < x1; x += h) { const q = [x, y]; if (y > yB - h * 0.6 && Math.abs(x - bruchX(y)) < h * 0.6) continue; if (drin(q, rand) && !nah(q, h * 0.66)) { pt.push(q); pid.push(neu()); } }
       const dr = delaunay(pt).filter(([a, b, c]) => { const s = [(pt[a][0] + pt[b][0] + pt[c][0]) / 3, (pt[a][1] + pt[b][1] + pt[c][1]) / 3], fl = Math.abs((pt[b][0] - pt[a][0]) * (pt[c][1] - pt[a][1]) - (pt[c][0] - pt[a][0]) * (pt[b][1] - pt[a][1])); return fl > 0.01 * h * h && drin(s, rand) && pid[a] !== pid[b] && pid[b] !== pid[c] && pid[c] !== pid[a]; })
         .map(([a, b, c]) => { const pos = (pt[b][0] - pt[a][0]) * (pt[c][1] - pt[a][1]) - (pt[c][0] - pt[a][0]) * (pt[b][1] - pt[a][1]) > 0; return pos === (name === 'vorn') ? [a, b, c] : [a, c, b]; });
       teile.push({ name, pt, pid, dr, falte, rand }); bundkante.push(kante);
@@ -215,7 +217,8 @@ const bauAnprobe = function (Schnitt) {
       if (t.name === 'bund') { u = px / N.bundbreite; flach.set([px * 0.9 + 1, -9 + py, 34], i * 3); } else { const [li, re] = reihen[t.name](py), f = klemm((px - li) / (re - li)); u = t.name === 'vorn' ? f / 2 : 1 - f / 2; flach.set([px + mx, py, t.name === 'vorn' ? 34 : -34], i * 3); }
       huelle(u, t.lage ? t.lage[i - t.basis] : py, q); for (let c = 0; c < 3; c++) x[k * 3 + c] += q[c]; anz[k]++; }
     for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) x[k * 3 + c] /= anz[k]; if (mitte[k]) x[k * 3] = 0; }
-    const griffY = new Map(); N.teile[2].pid.forEach((k, i) => { ruheY[k] = N.teile[2].lage[i]; griffY.set(k, 1); });
+    const griffY = new Map(); const nachHinten = (i) => sanft((N.teile[2].pt[i][0] / N.bundbreite - 0.55) / 0.45); // beim Hohlkreuz sitzt die Taille hinten tiefer
+    N.teile[2].pid.forEach((k, i) => { ruheY[k] = N.teile[2].lage[i] + (K.neigung ? K.neigung * nachHinten(i) : 0); griffY.set(k, 1); });
     const griff = 70 / N.bundpunkte.length; // Halt des Bundes auf der Haut: gf je cm Rutschweg
 
     let luft = DICK, daempf = 3, zeit = 0;
@@ -274,11 +277,16 @@ const bauAnprobe = function (Schnitt) {
       const zp = zugPunkt(), k = N.kante, y = (i) => x[i * 3 + 1], [vo, hi] = N.teile, hoch = (l) => l.sort((a, b) => a - b)[Math.floor(0.93 * (l.length - 1))] || 0;
       const zone = (teile, a, b, bis = 99) => { const l = []; for (const t of teile) t.pt.forEach((q, i) => { if (q[1] > a && q[1] < b && q[0] < bis) l.push(zp[t.pid[i]]); }); return hoch(l); };
       const leer = (a, b) => { let s = 0, m = 0; hi.pt.forEach((q, i) => { if (q[1] >= a && q[1] < b && q[0] > -6 && q[0] < 8) { const o = hi.pid[i] * 3; s += K.feld(x[o], x[o + 1], x[o + 2])[0]; m++; } }); return m ? s / m : 0; }, h = K.yH / 21, yS = R.yS;
+      // Seite zwischen Bund und Hüftlinie, Schritt vorn und hinten, Lage der Bügelfalte über dem Fuß
+      const sx = (T, y0) => T.seite.reduce((b, q) => (Math.abs(q[1] - y0) < Math.abs(b[1] - y0) ? q : b))[0], anSeite = (t, q) => q[1] > (R.tiefer0 || 0) + 3 * h && q[1] < 17 * h && q[0] > sx(R[t.name], q[1]) - 6, zs = [], schritt = (t) => { const l = []; t.pt.forEach((q, i) => { if (q[0] < -9 && q[1] > yS - 9 && q[1] < yS + 7) l.push(zp[t.pid[i]]); }); return hoch(l); }; let ls = 0, ns = 0, fa = 0;
+      for (const t of [vo, hi]) { t.pt.forEach((q, i) => { if (!anSeite(t, q)) return; const o = t.pid[i] * 3; zs.push(zp[t.pid[i]]); ls += K.feld(x[o], x[o + 1], x[o + 2])[0]; ns++; }); const o = t.falte[t.falte.length - 1] * 3; fa += (x[o] - K.bx(x[o + 1])) / 2; }
       let bl = 0; for (const i of N.oben) bl += Math.max(0, K.feld(x[i * 3], x[i * 3 + 1], x[i * 3 + 2])[0] - DICK) / N.oben.length; // so weit steht der Bund oben ab
-      return { bund: bl, vorn: y(k[0]), seite: y(N.naht.seite[0]), hinten: y(k[k.length - 1]), zug: zone([hi], 12, yS), bauch: zone([vo], 3 * h, 16 * h, -2), schenkel: zone([vo, hi], yS + 2, yS + 20), knie: zone([vo, hi], K.yK - 6, K.yK + 5), wade: zone([vo, hi], K.yK + 6, K.yW + 10),
+      return { seiteZug: hoch(zs), seiteLuft: ns ? ls / ns : 0, schrittV: schritt(vo), schrittH: schritt(hi), falte: fa, bund: bl, vorn: y(k[0]), seite: y(N.naht.seite[0]), hinten: y(k[k.length - 1]) - (K.neigung || 0), zug: zone([hi], 12, yS), bauch: zone([vo], 3 * h, 16 * h, -2), schenkel: zone([vo, hi], yS + 2, yS + 20), knie: zone([vo, hi], K.yK - 6, K.yK + 5), wade: zone([vo, hi], K.yK + 6, K.yW + 10),
         leer: (2 * leer(14 * h, 20 * h) + leer(20 * h, 24 * h)) / 3, weite: { schenkel: weite(K.yc + 4), knie: weite(K.yK), wade: weite(K.yW) } };
     };
-    return { messen, K, N, S, x, v, n, nt, nb, nor, zug, lauf, schritt, normalen, tempo, zugPunkt, flach, rTeil, rId, rUv, rDr: Uint32Array.from(rDr), get zeit() { return zeit; }, set daempf(d) { daempf = d; } };
+    // Stoffpunkt für eine Marke im Bild: in einem Bereich die Stelle mit dem größten Zug, sonst der Punkt, der einer Schnittstelle am nächsten liegt
+    const stelle = (teil, wo, zugig) => { const t = N.teile.find((q) => q.name === teil), zp = zugig ? zugPunkt() : null; let b = 0, w = -1e9; t.pt.forEach((q, i) => { const g = zugig ? (q[0] > wo[0] && q[0] < wo[1] && q[1] > wo[2] && q[1] < wo[3] ? zp[t.pid[i]] : -1e8) : -Math.hypot(q[0] - wo[0], q[1] - wo[1]); if (g > w) { w = g; b = t.pid[i]; } }); return b; };
+    return { messen, stelle, K, N, S, x, v, n, nt, nb, nor, zug, lauf, schritt, normalen, tempo, zugPunkt, flach, rTeil, rId, rUv, rDr: Uint32Array.from(rDr), get zeit() { return zeit; }, set daempf(d) { daempf = d; } };
   }
 
   // Vergleichshose: Schnitt ohne Anpassung auf normaler Figur, fertig gerechnet

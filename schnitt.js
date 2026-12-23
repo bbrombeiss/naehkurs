@@ -13,9 +13,16 @@ const bauSchnitt = function () {
   // Baukasten für die klassische Stoffhose. tiefer: so viele cm unter der Taille endet die Hose, darauf sitzt der Bund. hinten: so viel höher bleibt die hintere Mitte, damit die Hose im Sitzen deckt. kurz: cm weniger Länge.
   const LEIB = { hoch: { name: 'Taille', tiefer: 0 }, mittel: { name: 'Mittel', tiefer: 4, hinten: 0.5 }, tief: { name: 'Hüftig', tiefer: 7, hinten: 1 } }, BUND = { gerade: { name: 'Gerader Bund' }, form: { name: 'Formbund' } }, LAENGE = { lang: { name: 'Lang', kurz: 0 }, sieben: { name: '7/8', kurz: 10 } };
   const BAU = { leib: 'hoch', bund: 'gerade', lang: 'lang' }, BUNDHOEHE = 4;
-  const STANDARD = { ...BAU,  taille: 76, huefte: 102, hueftTiefe: 21, sitz: 28, laenge: 104, schritt: 0, form: 'gerade', gesaess: 0, bauch: 0, spitzeV: 0, spitzeH: 0, bundmass: 0, knieUmfang: 0, wadeUmfang: 0 };
-  // Passform: Name, kleinster und größter Wert in cm
-  const PASSFORM = { gesaess: [-3, 3], bauch: [0, 3], spitzeV: [-1, 2], spitzeH: [-1, 2.5] };
+  const STANDARD = { ...BAU,  taille: 76, huefte: 102, hueftTiefe: 21, sitz: 28, laenge: 104, schritt: 0, form: 'gerade', gesaess: 0, bauch: 0, spitzeV: 0, spitzeH: 0, ruecken: 0, hueftbogen: 0, beine: 0, bundmass: 0, knieUmfang: 0, wadeUmfang: 0 };
+  // Passform: Name, kleinster und größter Wert in cm. ruecken: hintere Mitte oben tiefer (Hohlkreuz) oder höher, hueftbogen: Seitennaht über der Hüftlinie runder oder flacher, beine: Saum nach außen (X-Beine) oder innen (O-Beine)
+  const PASSFORM = { gesaess: [-3, 3], bauch: [0, 3], spitzeV: [-1, 2], spitzeH: [-1, 2.5], ruecken: [-1, 2], hueftbogen: [-1, 1.5], beine: [-2, 2] };
+  // Name, Erklärung, Wort für mehr und weniger, betroffenes Teil
+  const PASSNAMEN = {
+    gesaess: ['Gesäß', 'Hinterhose an der Hüftlinie auf- oder zudrehen', 'stark', 'flach', 'hinten'], ruecken: ['Hintere Mitte oben', 'Beim Hohlkreuz abtragen, zur Seite auf null', 'tiefer', 'höher', 'hinten'], bauch: ['Bauch', 'Vordere Mitte höher und gerade', 'stark', '', 'vorn'],
+    hueftbogen: ['Hüftbogen', 'Seitennaht über der Hüftlinie, je Kante', 'runder', 'flacher', 'hinten'], spitzeV: ['Schrittspitze vorn', 'Länger, wenn Falten nach vorn ziehen', 'länger', 'kürzer', 'vorn'], spitzeH: ['Schrittspitze hinten', 'Länger, wenn Falten nach hinten ziehen', 'länger', 'kürzer', 'hinten'],
+    beine: ['Beinachse', 'Ab dem Knie schwenken, für X- und O-Beine', 'nach außen', 'nach innen', 'vorn'],
+  };
+  const passwert = (k, v) => (v ? `${PASSNAMEN[k][v > 0 ? 2 : 3]}, ${String(Math.abs(v)).replace('.', ',')}\u00a0cm` : 'normal');
   // modell: 'stoff' klassische Stoffhose, 'bundfalte', 'jeans', 'gummi'
   const SATTEL = { mitte: 6.5, seite: 3.5, tiefer: 3 }, SCHLITZ = { stoff: 17, bundfalte: 17, jeans: 14, gummi: 0 };
   const GRENZEN = { taille: [50, 150], huefte: [70, 170], hueftTiefe: [14, 30], sitz: [20, 40], laenge: [70, 130], schritt: [0, 110] };
@@ -65,7 +72,8 @@ const bauSchnitt = function () {
   const glatt = (p) => { if (p.length < 3) return gerade(p[0], p[p.length - 1], 8); const o = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const a = o[o.length - 1], b = i === p.length - 2 ? p[i + 1] : [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2]; o.push(...bez2(a, p[i], b, 10).slice(1)); } return o; };
   // Geschätzter Umfang d cm unter der Taille: der Körper wird erst langsam, dann schnell weiter. Ein gemessener Umfang auf Bundhöhe (m.bundmass) geht vor.
   const VERLAUF = [[0, 0], [0.143, 0.13], [0.19, 0.21], [0.222, 0.27], [0.333, 0.48], [0.39, 0.58], [0.5, 0.7], [0.75, 0.92], [1, 1]], anteil = (d, yH) => { const x = Math.min(1, d / yH), i = Math.max(1, VERLAUF.findIndex((q) => q[0] >= x)), [a, b] = [VERLAUF[i - 1], VERLAUF[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
-  function umfang(m, d) { const t = (LEIB[m.leib] || LEIB.hoch).tiefer, s = anteil(d, m.hueftTiefe); return m.bundmass && t ? m.taille + (m.bundmass - m.taille) * s / anteil(t, m.hueftTiefe) : m.taille + (m.huefte - m.taille) * s; }
+  const woelbung = (n) => (n <= 0 || n >= 1 ? 0 : Math.sin(Math.PI * n) ** 2); // Hüftbogen zwischen Taille (0) und Hüftlinie (1)
+  function umfang(m, d) { const t = (LEIB[m.leib] || LEIB.hoch).tiefer, s = anteil(d, m.hueftTiefe); return m.bundmass && t ? m.taille + (m.bundmass - m.taille) * s / anteil(t, m.hueftTiefe) : m.taille + (m.huefte - m.taille) * s + 4 * m.hueftbogen * woelbung(d / m.hueftTiefe); }
 
   // Der Streifen, den ein Hosenteil zwischen d - 4 und d cm unter der Taille verliert, mit seinen Abnähern
   function streifen(T, d, bauch, vorn, mehr = 0) { // mehr: so viel höher bleibt die hintere Mitte stehen
@@ -111,11 +119,14 @@ const bauSchnitt = function () {
     // Starkes oder flaches Gesäß: oberhalb der Hüftlinie um den Punkt an der Seitennaht auf- oder zudrehen
     if (m.gesaess) { const w = Math.asin(m.gesaess / (h.seiteH[0] - xb)); for (const k of ['mitteO', 'mitteK', 'seiteO']) h[k] = dreh(h[k], h.seiteH, w); }
 
+    // X- und O-Beine: der Unterschenkel schwenkt vom Knie an nach außen oder innen. Der Fadenlauf bleibt.
+    if (m.beine) for (const p of [v, h]) for (const k of ['sauI', 'sauA']) p[k][0] += m.beine;
+    const rundung = ([x, y]) => [x + (m.hueftbogen ? m.hueftbogen * woelbung(y / yH) : 0), y];
     // Unterschenkel: gerade Linie, beim ausgestellten Bein ohne Knick aus der Richtung des Oberschenkels heraus
     const unten = (a, b, r) => { if (!f.weich) return gerade(a, b, 10); const n = (b[1] - a[1]) * 0.2 / r[1]; return bez2(a, [a[0] + r[0] * n, a[1] + r[1] * n], b, 10); };
     const seite = (p) => kette(
       bez3(p.seiteO, [p.seiteO[0] + (p.seiteH[0] - p.seiteO[0]) * 0.55, p.seiteO[1] + (yH - p.seiteO[1]) * 0.33], [p.seiteH[0], yH * 0.66], p.seiteH, 14),
-      bez3(p.seiteH, [p.seiteH[0] + 0.1, yH + (yS - yH) * 1.4], [p.kniA[0] + (p.seiteS[0] - p.kniA[0]) * 0.28, yK - (yK - yS) * 0.42], p.kniA, 24), unten(p.kniA, p.sauA, [p.kniA[0] - (p.kniA[0] + (p.seiteS[0] - p.kniA[0]) * 0.28), (yK - yS) * 0.42]));
+      bez3(p.seiteH, [p.seiteH[0] + 0.1, yH + (yS - yH) * 1.4], [p.kniA[0] + (p.seiteS[0] - p.kniA[0]) * 0.28, yK - (yK - yS) * 0.42], p.kniA, 24), unten(p.kniA, p.sauA, [p.kniA[0] - (p.kniA[0] + (p.seiteS[0] - p.kniA[0]) * 0.28), (yK - yS) * 0.42])).map(rundung);
     const innen = (p, tief) => {
       const mi = [(p.spitze[0] + p.kniI[0]) / 2 + tief * 2, (p.spitze[1] + p.kniI[1]) / 2 - 2];
       return kette(bez2(p.spitze, mi, p.kniI, 20), unten(p.kniI, p.sauI, [p.kniI[0] - mi[0], p.kniI[1] - mi[1]]));
@@ -129,6 +140,7 @@ const bauSchnitt = function () {
     for (let i = 0; i < 12; i++) h.spitze[1] += laenge(innen(h, 1.4).slice(0, 21)) - zielI;
     // Beide Seitennähte genau gleich lang machen, die Taillenbreite bleibt dabei erhalten
     const breit = Math.hypot(h.seiteO[0] - h.mitteO[0], h.seiteO[1] - h.mitteO[1]);
+    if (m.ruecken) { const l = Math.hypot(h.mitteK[0] - h.mitteO[0], h.mitteK[1] - h.mitteO[1]); h.mitteO = [0, 1].map((c) => h.mitteO[c] + (h.mitteK[c] - h.mitteO[c]) / l * m.ruecken); }
     for (let i = 0; i < 12; i++) { h.seiteO[1] += laenge(seite(h)) - laenge(seite(v)); h.seiteO[0] = h.mitteO[0] + Math.sqrt(breit * breit - (h.seiteO[1] - h.mitteO[1]) ** 2); }
     const hinten = teil(h, 1.4, kette(gerade(h.mitteO, h.mitteK, 6), bogen(h.mitteK, h.ecke, h.spitze, 4.5, innen(h, 1.4))));
     // Bundfalten: die Seite der Vorderhose vom Knie an aufdrehen. Der Abnäher entfällt, sein Inhalt steckt in den Falten.
@@ -203,7 +215,7 @@ const bauSchnitt = function () {
       const flach = Math.abs((b[0] - a[0]) * (n[1][1] - n[0][1]) - (b[1] - a[1]) * (n[1][0] - n[0][0])) < 0.35 * Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(n[1][0] - n[0][0], n[1][1] - n[0][1]); if (flach) aus.push(b, n[0]); else aus.push(q); });
     return aus;
   }
-  return { FORMEN, LEIB, BUND, LAENGE, BAU, BUNDHOEHE, STANDARD, GRENZEN, PASSFORM, SATTEL, rechne, umfang, beinMass, beinZugabe, zugabe, rand, oeffnung, ab, kuerze, rund, dreh, laenge, gerade, bez2, bez3, kette };
+  return { FORMEN, LEIB, BUND, LAENGE, BAU, BUNDHOEHE, STANDARD, GRENZEN, PASSFORM, PASSNAMEN, passwert, SATTEL, rechne, umfang, beinMass, beinZugabe, zugabe, rand, oeffnung, ab, kuerze, rund, dreh, laenge, gerade, bez2, bez3, kette };
 };
 const Schnitt = bauSchnitt();
 if (typeof module !== 'undefined') module.exports = Schnitt;

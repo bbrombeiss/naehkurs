@@ -10,7 +10,7 @@
   const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let mass = { ...Schnitt.STANDARD, ...speicher.lies('mass', {}) }, stoff = 'aubergine', modell = 'stoff', R, RB;
   // R: Grundform für die Animationen im Kurs. RB: das gewählte Modell mit Leibhöhe, Bund und Länge, für Schnitt, Druck und Anprobe.
-  const rechne = () => { SZENEN._.leib = mass.leib; R = Schnitt.rechne({ ...mass, ...Schnitt.BAU, modell }); RB = Schnitt.rechne({ ...mass, modell }); if (zuschneiden()) RB.zu = SZENEN.legeplan.wahl = { ...zuschnitt }; };
+  const rechne = () => { SZENEN._.leib = mass.leib; R = Schnitt.rechne({ ...mass, ...Schnitt.BAU, beine: 0, modell }); RB = Schnitt.rechne({ ...mass, modell }); if (zuschneiden()) RB.zu = SZENEN.legeplan.wahl = { ...zuschnitt }; };
   // Zuschnitt: eigene Nahtzugaben, Stoffbreite, Strich, Karo. Bisher für Stoffhose und Bundfaltenhose.
   let zuschnitt = { ...Legeplan.ZUSCHNITT, ...speicher.lies('zuschnitt', {}) }; const zuschneiden = () => modell === 'stoff' || modell === 'bundfalte';
   let KURS, LEKTIONEN, ALLE, KERN, mitTon = [], fertig, notizen, kid;
@@ -115,7 +115,7 @@
   // ---------- Schnitt nach Maß ----------
   const FELDER = [['taille', 'Taillenumfang', 'Um die schmalste Stelle'], ['huefte', 'Hüftumfang', 'An der stärksten Stelle'], ['hueftTiefe', 'Hüfttiefe', 'Seitlich, Taille bis Hüfte'], ['sitz', 'Sitzhöhe', 'Im Sitzen, Taille bis Stuhlfläche'], ['laenge', 'Seitenlänge', 'Taille bis Saum'], ['schritt', 'Schrittnaht', 'Nach Wunsch, zur Kontrolle']];
   // Passform: Name, Hinweis, Beschriftung des Werts, welches Teil sich ändert
-  const FIGUR = [['gesaess', 'Gesäß', 'Hinterhose an der Hüftlinie auf- oder zudrehen', (v) => (v ? `${v > 0 ? 'stark' : 'flach'}, ${zk(v)} cm` : 'normal'), 'hinten'], ['bauch', 'Bauch', 'Vordere Mitte höher und gerade', (v) => (v ? `stark, ${zk(v)} cm` : 'normal'), 'vorn'], ['spitzeV', 'Schrittspitze vorn', 'Länger, wenn Falten nach vorn ziehen', (v) => (v ? `${v > 0 ? '+' : '−'}${zk(v)} cm` : 'normal'), 'vorn'], ['spitzeH', 'Schrittspitze hinten', 'Länger, wenn Falten nach hinten ziehen', (v) => (v ? `${v > 0 ? '+' : '−'}${zk(v)} cm` : 'normal'), 'hinten']], zk = (v) => String(Math.abs(v)).replace('.', ',');
+  const FIGUR = Object.entries(Schnitt.PASSNAMEN).map(([k, [n, h, , , t]]) => [k, n, h, (v) => Schnitt.passwert(k, v), t]), zk = (v) => String(Math.abs(v)).replace('.', ',');
   function masse(zurueck, ziel = '') {
     const beispiel = () => FELDER.every(([k]) => mass[k] === Schnitt.STANDARD[k]);
     const reihe = (k, name, o) => `<h2 class="zwischen">${name}</h2><div class="wahl" role="radiogroup" aria-label="${name}">${Object.entries(o).map(([v, f]) => `<button role="radio" data-bau="${k}" data-v="${v}">${f.name}</button>`).join('')}</div>`;

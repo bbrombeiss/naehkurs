@@ -26,7 +26,7 @@ const Druck = (function () {
     const T = hinten ? R.hinten : R.vorn, p = T.p, z = hinten ? SZENEN._.zugH(R) : SZENEN._.zugV(R), name = hinten ? 'Hinterhose' : 'Vorderhose', jeans = R.modell === 'jeans';
     let s = pfad(z, 's', true) + (R.zu?.ohne ? '' : pfad(T.umriss, 'n', true));
     const o = Math.max(0, p.mitteO[1]);
-    s += linie([0, o + 1], [0, R.yL - 1], 'f') + pfad([[0, R.yS + 6], [-0.3, R.yS + 6.9], [0.3, R.yS + 6.9]], 'v') + pfad([[0, R.yL - 4], [-0.3, R.yL - 4.9], [0.3, R.yL - 4.9]], 'v') + wort(0.4, R.yK + 14, 'Hosenbruch = Fadenlauf', 5, 'start', 90);
+    s += linie([0, o + 1], [0, R.yL - 1], 'f') + pfad([[0, R.yS + 6], [-0.3, R.yS + 6.9], [0.3, R.yS + 6.9]], 'v') + pfad([[0, R.yL - 4], [-0.3, R.yL - 4.9], [0.3, R.yL - 4.9]], 'v') + wort(R.m.beine > 0 ? -0.9 : 0.4, R.yK + 14, R.m.beine ? 'Fadenlauf' : 'Hosenbruch = Fadenlauf', 5, 'start', 90); if (R.m.beine) s += linie([0, R.yK], [R.m.beine, R.yL], 'd') + wort(R.m.beine * 0.6 + (R.m.beine > 0 ? 0.5 : -0.5), R.yK + (R.yL - R.yK) * 0.6, 'Bügelfalte', 4, R.m.beine > 0 ? 'start' : 'end');
     for (const [n, y] of [['Hüftlinie', R.yH], ['Schrittlinie', R.yS], ['Knielinie', R.yK]]) { const [a, b] = quer(T.umriss, y); s += linie([a, y], [b, y], 'd') + wort(b - 0.6, y - 0.25, n, 4, 'end'); }
     s += marken(R, hinten).map(([a, b]) => linie(a, b, 's')).join('');
     T.abnaeher.forEach((a) => { const d = SZENEN._.abn(a); s += pfad(d) + linie(a.m, d[1], 'd'); });
@@ -36,7 +36,7 @@ const Druck = (function () {
     if (!hinten && jeans) { const e = Teile.eingriff(R); s += pfad(e.kurve, 'p') + wort(e.a[0] - 0.4, e.a[1] + 3.5, 'Tascheneingriff', 4, 'end') + wort(e.a[0] - 0.4, e.a[1] + 4.1, 'erst nach dem Steppen ausschneiden', 3, 'end'); }
     else if (!hinten) { const f = SZENEN._.fl(R); s += linie(f.a, f.e, 'p') + wort(f.a[0] - 0.6, f.a[1] + 6, 'Flügeltasche', 4, 'start', 72); }
     if (!hinten && R.schlitz) { const i = T.mitte.findIndex((q) => q[1] >= o + R.schlitz), q = T.mitte[i]; s += linie([q[0] - 0.7, q[1]], [q[0] + 0.7, q[1]], 's') + wort(q[0] + 0.9, q[1] + 0.12, 'Schlitzende', 4); }
-    const x = hinten ? 2 : 1.5, passt = ['gesaess', 'bauch', 'spitzeV', 'spitzeH'].filter((k) => R.m[k]).map((k) => `${{ gesaess: 'Gesäß', bauch: 'Bauch', spitzeV: 'Schrittspitze vorn', spitzeH: 'Schrittspitze hinten' }[k]} ${R.m[k] > 0 ? '+' : '-'}${zahl(Math.abs(R.m[k]))} cm`);
+    const x = hinten ? 2 : 1.5, passt = Object.keys(Schnitt.PASSNAMEN).filter((k) => R.m[k]).map((k) => `${Schnitt.PASSNAMEN[k][0]} ${Schnitt.passwert(k, R.m[k])}`);
     s += wort(x, R.yS + 9, name, 11) + wort(x, R.yS + 10.2, '2 × im Oberstoff, gegengleich', 5) + wort(x, R.yS + 11.1, `Taille ${zahl(R.m.taille)}, Hüfte ${zahl(R.m.huefte)}, Form ${R.f.name}`, 5) + (ART_BAU(R) ? wort(x, R.yS + 12 + 0.9 + passt.length * 0.7, ART_BAU(R), 4) : '') + wort(x, R.yS + 12, R.zu?.ohne ? 'ohne Nahtzugabe: Linie ist Nahtlinie' : 'außen: Schnittkante, gestrichelt: Nahtlinie', 5) + passt.map((t, i) => wort(x, R.yS + 12.9 + i * 0.7, t, 4)).join('');
     const k = Teile.kasten(z); return { s, name, umrisse: [z], x: k.x * 10 - 3, y: k.y * 10 - 3, w: k.w * 10 + 6, h: k.h * 10 + 6 };
   }
@@ -101,10 +101,10 @@ const Druck = (function () {
   function arbeitsblatt(R) {
     const m = R.m, w = R.werte, z = R.zu, c = (x) => zahl(x) + ' cm', plan = Legeplan.rechne(R, z); let s = wort(1.5, 1.9, `Arbeitsblatt: ${TITEL[R.modell]}`, 7, 'start', 0, true) + wort(19.5, 1.9, new Date().toLocaleDateString('de-DE'), 4, 'end');
     const tafel = (x, y, b, titel, zeilen) => { s += wort(x, y, titel, 4.2, 'start', 0, true); zeilen.forEach(([a, v]) => { y += 0.56; s += linie([x, y - 0.4], [x + b, y - 0.4], 'r') + wort(x, y, a, 3.5) + wort(x + b, y, v, 3.5, 'end', 0, true); }); return y + 0.95; };
-    const passt = [['gesaess', 'Gesäß'], ['bauch', 'Bauch'], ['spitzeV', 'Schrittspitze vorn'], ['spitzeH', 'Schrittspitze hinten']].filter(([k]) => m[k]).map(([k, n]) => [n, (m[k] > 0 ? '+' : '-') + c(Math.abs(m[k]))]);
+    const passt = Object.keys(Schnitt.PASSNAMEN).filter((k) => m[k]).map((k) => [Schnitt.PASSNAMEN[k][0], Schnitt.passwert(k, m[k])]);
     const y1 = tafel(1.5, 3, 5.6, 'Körpermaße', [['Taille', c(m.taille)], ['Hüfte', c(m.huefte)], ['Hüfttiefe', c(m.hueftTiefe)], ['Sitzhöhe', c(m.sitz)], ['Seitenlänge', c(m.laenge)], ...(m.schritt ? [['Schrittnaht', c(m.schritt)]] : []), ...(m.knieUmfang ? [['Knie', c(m.knieUmfang)]] : []), ...(m.wadeUmfang ? [['Wade', c(m.wadeUmfang)]] : []), ...(m.bundmass && R.tiefer0 ? [['Umfang auf Bundhöhe', c(m.bundmass)]] : [])]);
     const y2 = tafel(7.7, 3, 5.6, 'Fertige Hose', [['Bundweite', c(w.bundweite)], ['Hüftweite', c(w.hueftweite)], ['Knieweite', c(w.knieweite)], ['Saumweite', c(w.saumweite)], ['Seitennaht ohne Bund', c(w.seiteV)], ['Innenbeinnaht', c(Schnitt.laenge(R.vorn.innen))], ['Schrittnaht ohne Bund', c(w.schrittnaht)], ...(R.schlitz ? [['Schlitz ohne Bund', c(R.schlitz)]] : [])]);
-    const y3 = tafel(13.9, 3, 5.6, 'Modell und Zugaben', [['Beinform', R.f.name], ...(R.modell === 'stoff' ? [['Leibhöhe', R.leib.name], ['Bund', R.formbund ? 'Formbund' : 'gerade']] : []), ...(z.ohne ? [['Nahtzugaben', 'keine']] : [['Seite / Innenbein', `${zahl(z.seite)} / ${c(z.innen)}`], ['Hintere Mitte oben', c(z.mitte)], ['Saum', c(z.saum)]]), ...(passt.length ? passt : [['Passform', 'unverändert']])]);
+    const y3 = tafel(13.9, 3, 5.6, 'Modell und Zugaben', [['Beinform', R.f.name], ...(R.modell === 'stoff' ? [['Leibhöhe', R.leib.name], ['Bund', R.formbund ? 'Formbund' : 'gerade']] : []), ...(z.ohne ? [['Nahtzugaben', 'keine']] : [['Seite / Innenbein', `${zahl(z.seite)} / ${c(z.innen)}`], ['Zugabe hintere Mitte', c(z.mitte)], ['Saum', c(z.saum)]]), ...(passt.length ? passt : [['Passform', 'unverändert']])]);
     let y = Math.max(y1, y2, y3);
     // Legeplan links, Teileliste und Anprobe rechts
     const oben = y; s += wort(1.5, y, plan ? `Legeplan: Stoff ${zahl(z.breite)} cm breit, ${z.lage === 'doppelt' ? 'doppelt gelegt' : 'einfache Lage'}` : 'Stoff zu schmal für einen Legeplan', 4.2, 'start', 0, true);
