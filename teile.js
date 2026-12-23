@@ -6,7 +6,8 @@ const Teile = (function () {
   const kante = (t) => laenge(t.taille) - (t.falten || []).reduce((s, q) => s + q.b - q.a, 0) - t.abnaeher.reduce((s, q) => s + q.w, 0);
   const z1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
 
-  const baue = (name, wie, roh, o = {}) => { const kanten = roh.map(([p, w]) => [p.filter((q, i) => !i || Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) > 1e-3), w]), naht = kanten.flatMap(([p]) => p.slice(0, -1)), mitZ = kanten.some(([, w]) => w); return { name, wie, naht: mitZ ? naht : null, umriss: mitZ ? rand(kanten) : naht, linien: [], worte: [], ...o }; };
+  let SEITE = 1.5, MITTE = 3, OHNE = false; // Nahtzugaben, aus R.zu
+  const baue = (name, wie, roh, o = {}) => { const kanten = roh.map(([p, w]) => [p.filter((q, i) => !i || Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) > 1e-3), OHNE ? 0 : w]), naht = kanten.flatMap(([p]) => p.slice(0, -1)), mitZ = kanten.some(([, w]) => w); if (OHNE && !roh.some(([, w]) => w)) wie += ', fertig mit Zugabe'; return { name, wie, naht: mitZ ? naht : null, umriss: mitZ ? rand(kanten) : naht, linien: [], worte: [], ...o }; };
   // Rechteck mit Zugaben oben, rechts, unten, links
   const eckig = (name, wie, w, h, z = [0, 0, 0, 0], o) => baue(name, wie, [[[[0, 0], [w, 0]], z[0]], [[[w, 0], [w, h]], z[1]], [[[w, h], [0, h]], z[2]], [[[0, h], [0, 0]], z[3]]], { faden: h > w ? [[w / 2, h * 0.15], [w / 2, h * 0.85]] : [[w * 0.15, h / 2], [w * 0.85, h / 2]], ...o });
 
@@ -31,9 +32,9 @@ const Teile = (function () {
   function fluegel(R) {
     const { fl, huefte } = SZENEN._, f = fl(R), so = R.vorn.p.seiteO, boden = f.beutel.slice(f.beutel.findIndex((q) => q[1] >= 21 + f.u - 1e-6)), ende = boden[boden.length - 1], links = [ende, f.o1], h = huefte(f), n = h.length, y0 = Math.max(0, so[1]), fd = [[f.x1 + 1.5, y0 + 6], [f.x1 + 1.5, 20 + f.u]];
     return [
-      baue('Flügeltasche, vorderer Beutel', '2 × Futter, gegengleich', [[[f.o1, f.a], 1], [[f.a, f.e], 1], [[f.e, f.bei(21 + f.u)], 1.5], [boden, 1], [links, 1]], { faden: fd, worte: [[f.a[0] + 1.2 * (1 - f.u / 10), f.a[1] + 8, 'Eingriff', 3.4, 'middle', 72]], tx: f.x1 + 5.8, ty: 21 + f.u }),
-      baue('Flügeltasche, hinterer Beutel', '2 × Futter, gegengleich', [[[f.o1, f.a, so], 1], [f.seite(21 + f.u), 1.5], [boden, 1], [links, 1]], { faden: fd, linien: [[[f.a, f.e], 'd']], tx: f.x1 + 6, ty: 20.5 + f.u }),
-      baue('Hüftteil', '2 × Oberstoff, gegengleich', [[[h[0], so], 1], [f.seite(20.5 + f.u), 1.5], [[h[n - 2], h[n - 1]], 0], [[h[n - 1], h[0]], 0]], { faden: [[so[0] - 1, y0 + 4], [so[0] - 1, 15 + f.u]], linien: [[[f.a, f.e], 'd']], tx: so[0] - 2.6, ty: 15.4 + f.u }),
+      baue('Flügeltasche, vorderer Beutel', '2 × Futter, gegengleich', [[[f.o1, f.a], 1], [[f.a, f.e], 1], [[f.e, f.bei(21 + f.u)], SEITE], [boden, 1], [links, 1]], { faden: fd, worte: [[f.a[0] + 1.2 * (1 - f.u / 10), f.a[1] + 8, 'Eingriff', 3.4, 'middle', 72]], tx: f.x1 + 5.8, ty: 21 + f.u }),
+      baue('Flügeltasche, hinterer Beutel', '2 × Futter, gegengleich', [[[f.o1, f.a, so], 1], [f.seite(21 + f.u), SEITE], [boden, 1], [links, 1]], { faden: fd, linien: [[[f.a, f.e], 'd']], tx: f.x1 + 6, ty: 20.5 + f.u }),
+      baue('Hüftteil', '2 × Oberstoff, gegengleich', [[[h[0], so], 1], [f.seite(20.5 + f.u), SEITE], [[h[n - 2], h[n - 1]], 0], [[h[n - 1], h[0]], 0]], { faden: [[so[0] - 1, y0 + 4], [so[0] - 1, 15 + f.u]], linien: [[[f.a, f.e], 'd']], tx: so[0] - 2.6, ty: 15.4 + f.u }),
     ];
   }
   function paspel(R) {
@@ -46,22 +47,22 @@ const Teile = (function () {
   }
   // Formbund: gebogen, aus dem oberen Teil des Hosenschnitts. Vier Stücke außen, vier innen, hintere Mitte mit 3 cm Reserve.
   function formbund(R) {
-    const { vorn: v, hinten: h } = R.formbund, kanten = (b, mitte) => [[b.oben, 1], [b.seite, 1.5], [[...b.unten].reverse(), 1], [[...b.mitte].reverse(), mitte]], mi = (b) => { const n = Math.floor(b.oben.length / 2), m = Math.floor(b.unten.length / 2); return [(b.oben[n][0] + b.unten[m][0]) / 2, (b.oben[n][1] + b.unten[m][1]) / 2]; }, m = mi(v), k = mi(h), o = v.oben[0], u = v.unten[0], r = [[o[0] - 3.5, o[1]], [u[0] - 3.5, u[1]]], wie = '1 × Oberstoff außen, 1 × innen gegengleich, 1 × Einlage ohne Zugabe', w = -Math.atan2(h.mitte[0][0] - h.mitte[h.mitte.length - 1][0], h.mitte[h.mitte.length - 1][1] - h.mitte[0][1]) * 180 / Math.PI;
+    const { vorn: v, hinten: h } = R.formbund, kanten = (b, mitte) => [[b.oben, 1], [b.seite, SEITE], [[...b.unten].reverse(), 1], [[...b.mitte].reverse(), mitte]], mi = (b) => { const n = Math.floor(b.oben.length / 2), m = Math.floor(b.unten.length / 2); return [(b.oben[n][0] + b.unten[m][0]) / 2, (b.oben[n][1] + b.unten[m][1]) / 2]; }, m = mi(v), k = mi(h), o = v.oben[0], u = v.unten[0], r = [[o[0] - 3.5, o[1]], [u[0] - 3.5, u[1]]], wie = '1 × Oberstoff außen, 1 × innen gegengleich, 1 × Einlage ohne Zugabe', w = -Math.atan2(h.mitte[0][0] - h.mitte[h.mitte.length - 1][0], h.mitte[h.mitte.length - 1][1] - h.mitte[0][1]) * 180 / Math.PI;
     const rechts = { faden: [[o[0] + 1.2, o[1] + 0.5], [u[0] + 1.2, u[1] - 0.5]], worte: [[o[0] + 0.55, (o[1] + u[1]) / 2, 'vordere Mitte', 3, 'middle', 90]], tx: m[0] + 0.6, ty: m[1] - 0.3 };
     const links = { oben: [r[0], ...v.oben], unten: [r[1], ...v.unten], seite: v.seite, mitte: r };
     return [
       // Schrift oben heißt: rechte Stoffseite oben. Die vordere Mitte liegt links, das ist also die linke Seite der Trägerin.
       baue('Formbund vorn links, mit Untertritt', wie, kanten(links, 1), { ...rechts, linien: [[[o, u], 'd']], worte: [[o[0] - 0.25, (o[1] + u[1]) / 2, 'vordere Mitte', 3, 'middle', 90], [o[0] - 1.8, (o[1] + u[1]) / 2, 'Untertritt', 3, 'middle', 90]] }),
       baue('Formbund vorn rechts', wie, kanten(v, 1).map(([p, z]) => [p.map((q) => [-q[0], q[1]]).reverse(), z]).reverse(), { faden: rechts.faden.map((q) => [-q[0], q[1]]), worte: [[-o[0] - 0.55, (o[1] + u[1]) / 2, 'vordere Mitte', 3, 'middle', 90]], tx: -m[0] - 0.6, ty: m[1] - 0.3 }),
-      baue('Formbund hinten', '2 × Oberstoff außen, 2 × innen, 2 × Einlage ohne Zugabe, gegengleich', kanten(h, 3), { faden: [[h.mitte[0][0] + 1.2, h.mitte[0][1] + 0.6], [h.unten[0][0] + 1.2, h.unten[0][1] - 0.4]], worte: [[(h.mitte[0][0] + h.unten[0][0]) / 2 + 0.5, (h.mitte[0][1] + h.unten[0][1]) / 2, 'hintere Mitte', 3, 'middle', 90 + w]], tx: k[0] + 0.6, ty: k[1] - 0.3 }),
+      baue('Formbund hinten', '2 × Oberstoff außen, 2 × innen, 2 × Einlage ohne Zugabe, gegengleich', kanten(h, MITTE), { faden: [[h.mitte[0][0] + 1.2, h.mitte[0][1] + 0.6], [h.unten[0][0] + 1.2, h.unten[0][1] - 0.4]], worte: [[(h.mitte[0][0] + h.unten[0][0]) / 2 + 0.5, (h.mitte[0][1] + h.unten[0][1]) / 2, 'hintere Mitte', 3, 'middle', 90 + w]], tx: k[0] + 0.6, ty: k[1] - 0.3 }),
     ];
   }
   function bund(R) { // zwei Hälften, fertig 4 cm hoch, hinten 3 cm Reserve
     const l = R.werte.bundweite / 2, v = kante(R.vorn) - 0.25, wie = '1 × Oberstoff, 1 × Futter, 1 × Einlage ohne Zugabe', marke = (x, t) => ({ l: [[[x, 0], [x, 4]], 'd'], w: [x - 0.25, 2, t, 3, 'middle', 90] });
     const s1 = marke(v, 'Seitennaht'), s2 = marke(3.5 + v, 'Seitennaht'), m = marke(3.5, 'vordere Mitte'), h1 = [l - 0.25, 2, 'hintere Mitte', 3, 'middle', 90], f = (x) => [[x + 1.5, 3.4], [x + 9, 3.4]];
     return [
-      eckig('Bund rechts', wie, l, 4, [1, 3, 1, 1], { linien: [s1.l], worte: [s1.w, h1, [0.6, 2, 'Schlitzkante', 3, 'middle', 90]], eng: 1.4, faden: f(0), tx: v / 2, ty: 1.3 }),
-      eckig('Bund links', wie, l + 3.5, 4, [1, 3, 1, 1], { linien: [s2.l, m.l], worte: [s2.w, m.w, [l + 3.25, 2, 'hintere Mitte', 3, 'middle', 90]], eng: 1.4, faden: f(3.5), tx: 3.5 + v / 2, ty: 1.3 }),
+      eckig('Bund rechts', wie, l, 4, [1, MITTE, 1, 1], { linien: [s1.l], worte: [s1.w, h1, [0.6, 2, 'Schlitzkante', 3, 'middle', 90]], eng: 1.4, faden: f(0), tx: v / 2, ty: 1.3 }),
+      eckig('Bund links', wie, l + 3.5, 4, [1, MITTE, 1, 1], { linien: [s2.l, m.l], worte: [s2.w, m.w, [l + 3.25, 2, 'hintere Mitte', 3, 'middle', 90]], eng: 1.4, faden: f(3.5), tx: 3.5 + v / 2, ty: 1.3 }),
     ];
   }
   function jeans(R) {
@@ -82,7 +83,8 @@ const Teile = (function () {
   const gummi = (R) => [eckig('Bund', '2 × Oberstoff', R.werte.oben / 2, 9, [1, 1, 1, 1], { linien: [[[[0, 4.5], [R.werte.oben / 2, 4.5]], 'd']], worte: [[8, 4.25, 'Bruch', 3, 'middle', 0]], ty: 1.6, faden: [[2, 6.5], [14, 6.5]] }), ...fluegel(R)];
 
   // Alle Teile außer Vorder- und Hinterhose
-  const klein = (R) => (R.modell === 'jeans' ? jeans(R) : R.modell === 'gummi' ? gummi(R) : [...(R.formbund ? formbund(R) : bund(R)), besatz(R), untertritt(R), ...fluegel(R), ...paspel(R), schlaufen(3, 7)]);
+  const klein = (R) => { const z = R.zu || {}; SEITE = z.seite ?? 1.5; MITTE = z.mitte ?? 3; OHNE = !!z.ohne; try { return kleinteile(R); } finally { SEITE = 1.5; MITTE = 3; OHNE = false; } };
+  const kleinteile = (R) => (R.modell === 'jeans' ? jeans(R) : R.modell === 'gummi' ? gummi(R) : [...(R.formbund ? formbund(R) : bund(R)), besatz(R), untertritt(R), ...fluegel(R), ...paspel(R), schlaufen(3, 7)]);
 
   // Rechtecke dicht packen. teile: [{ w, h }], hoehen: erlaubte Bogenhöhen. Liefert Bögen mit { h, platz: [{ i, x, y, quer }] }
   function packe(teile, W, hoehen) {

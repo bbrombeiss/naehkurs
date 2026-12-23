@@ -135,7 +135,7 @@ KURSE.hose = {
     ['Die Ecken der Paspeltasche ziehen Falten', 5, 4], ['Die Flügeltasche klafft auf', 6, 3], ['Man sieht den Reißverschluss', 7, 4], ['Die Bügelfalte dreht sich weg', 8, 2], ['Der Bund ist zu eng oder zu weit', 9, 5],
   ],
   // Oberstoff aus den eigenen Maßen: Beine laut Auflage, dazu 30 cm für Bund, Besätze und Paspeln, auf 10 cm aufgerundet
-  stoff: (R) => `Oberstoff, 1,50 m breit: <strong>${(Math.ceil((SZENEN._.auflage(R).F + 30) / 10) / 10).toFixed(2).replace('.', ',')} m</strong> für deine Maße. Bei Samt, Cord, Karo oder schmalerem Stoff deutlich mehr. Gut ist glatte Wolle mit etwas Stand.`,
+  stoff: (R) => `${Legeplan.text(R, R.zu)} Breite, Strich und Karo stellst du bei „Zuschnitt“ ein. Gut ist glatte Wolle mit etwas Stand.`,
   // Was sonst noch bereitliegen muss
   material: ['Nessel für das Probemodell, etwa so viel wie Oberstoff', 'Taschenfutter, 60 cm', 'Futterstoff für den Innenbund', 'Bundeinlage 4 cm breit, leichte Bügeleinlage', 'Nahtband für die Tascheneingriffe', 'Hosenreißverschluss, 18 cm', 'Haken und Steg', 'Nähgarn, Heftgarn, Stoßband', 'Bügeltuch, Bügelkissen, rundes Bügelholz'],
   // Woran die Angaben geprüft wurden

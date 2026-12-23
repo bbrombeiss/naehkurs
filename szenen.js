@@ -4,8 +4,17 @@ const SZENEN = (function () {
   const { eck, rund, versetzt, verschoben, ort, teilweg, klappe, mix, klemm, sanft } = Werkbank, { gerade, bez2, bez3, kette, zugabe, laenge } = Schnitt;
   const S = {}, spiegel = (p, m = 0) => p.map((q) => [2 * m - q[0], q[1]]);
   const drehe = (p, m, w) => p.map((q) => { const x = q[0] - m[0], y = q[1] - m[1]; return [m[0] + x * Math.cos(w) - y * Math.sin(w), m[1] + x * Math.sin(w) + y * Math.cos(w)]; });
-  const KONTUR = (R) => ({ taille: 1, seite: 1.5, saum: R.modell === 'jeans' ? 3 : 4, innen: 1.5 });
-  const zugV = (R) => zugabe(R.vorn, { ...KONTUR(R), mitte: R.modell === 'jeans' ? 1.5 : 1 }), zugH = (R) => zugabe(R.hinten, R.modell === 'jeans' ? { ...KONTUR(R), taille: 1.5, mitte: 1.5 } : { ...KONTUR(R), mitte: R.modell === 'gummi' ? 1 : (u) => 1 + 2 * sanft((u - 0.45) * 2.2) });
+  // R.zu: eigene Nahtzugaben für Druck und Legeplan. Die Animationen zeigen immer die üblichen.
+  const OHNE = { taille: 0, seite: 0, saum: 0, innen: 0, mitte: 0 }, KONTUR = (R) => ({ taille: 1, seite: R.zu?.seite ?? 1.5, saum: R.zu?.saum ?? (R.modell === 'jeans' ? 3 : 4), innen: R.zu?.innen ?? 1.5 });
+  const zugV0 = (R) => R.zu?.ohne ? zugabe(R.vorn, OHNE) : zugabe(R.vorn, { ...KONTUR(R), mitte: R.modell === 'jeans' ? 1.5 : 1 }), zugH0 = (R) => R.zu?.ohne ? zugabe(R.hinten, OHNE) : zugabe(R.hinten, R.modell === 'jeans' ? { ...KONTUR(R), taille: 1.5, mitte: 1.5 } : { ...KONTUR(R), mitte: R.modell === 'gummi' ? 1 : (u) => 1 + ((R.zu?.mitte ?? 3) - 1) * sanft((u - 0.45) * 2.2) });
+  // Für den Druck: der Saumumschlag wird an der Saumlinie gespiegelt, damit er sich bei schmal zulaufendem oder ausgestelltem Bein glatt einlegen lässt
+  function umschlag(R, T, zug) {
+    const z = R.zu?.saum; if (!z || R.zu.ohne) return zug(R); const u = zug({ ...R, zu: { ...R.zu, saum: 0 } }), nah = (p) => u.reduce((b, q, i) => (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(u[b][0] - p[0], u[b][1] - p[1]) ? i : b), 0);
+    const a = nah([T.p.sauA[0] + R.zu.seite, T.p.sauA[1]]), e = nah([T.p.sauI[0] - R.zu.innen, T.p.sauI[1]]), A = u[a], E = u[e], l = Math.hypot(E[0] - A[0], E[1] - A[1]), n = [-(E[1] - A[1]) / l, (E[0] - A[0]) / l], tief = (q) => Math.abs((q[0] - A[0]) * n[0] + (q[1] - A[1]) * n[1]);
+    const bis = (i, d) => { const o = []; for (; ; i += d) { const p = u[i], q = u[i + d], x = tief(p), y = tief(q); if (y < z) { o.push(q); continue; } const k = (z - x) / (y - x); o.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); return o; } }, sp = (q) => { const d = (q[0] - A[0]) * n[0] + (q[1] - A[1]) * n[1]; return [q[0] - 2 * d * n[0], q[1] - 2 * d * n[1]]; };
+    return [...u.slice(0, a + 1), ...bis(a, -1).map(sp), ...bis(e, 1).map(sp).reverse(), ...u.slice(e)];
+  }
+  const zugV = (R) => umschlag(R, R.vorn, zugV0), zugH = (R) => umschlag(R, R.hinten, zugH0);
   // Oberer Teil eines Schnittteils bis zur Höhe y, unten offen gedacht
   const kappe = (p, y) => { const o = []; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; if (q[1] <= y) o.push(q); if ((q[1] - y) * (r[1] - y) < 0) { const n = (y - q[1]) / (r[1] - q[1]); o.push([q[0] + (r[0] - q[0]) * n, y]); } }); return o; };
   const abn = (a, w = a.w) => [[a.m[0] - a.q[0] * w / 2, a.m[1] - a.q[1] * w / 2], [a.m[0] + a.r[0] * a.l, a.m[1] + a.r[1] * a.l], [a.m[0] + a.q[0] * w / 2, a.m[1] + a.q[1] * w / 2]];

@@ -29,7 +29,7 @@ KURSE.bundfalte = {
         { titel: 'Endbügeln', szene: 'endbuegeln', text: 'Beim Endbügeln fängst du oben an. Über dem Kissen formst du Bund und Hüfte und lässt die Falten dabei nur im oberen Stück flach. Dann legst du jedes Bein Naht auf Naht. Die vordere Kante läuft bis in die Bundfalte, die hintere bis zum Schritt.', masse: ['Immer mit Bügeltuch', 'Unterhalb der Hüftlinie die Bundfalten nicht flach drücken', 'Hängend auskühlen lassen'], kniff: 'Schau dir die Hose zum Schluss hängend an. Die Falten sollen aufspringen und nicht wie gestempelt aussehen.' }] },
   ],
   hilfe: [['Die Bundfalten klaffen im Stehen auf', 1, 4], ['Die Bügelfalte trifft die Bundfalte nicht', 4, 5], ['Falten ziehen vom Schritt zur Hüfte', 2, 2], ['Der Bund rutscht hinten nach unten', 2, 3], ['Die Flügeltasche klafft auf', 6, 3], ['Man sieht den Reißverschluss', 7, 4], ['Der Bund ist zu eng oder zu weit', 9, 5]],
-  stoff: (R) => `Oberstoff, 1,50 m breit: <strong>${(Math.ceil((SZENEN._.auflage(R).F + 30) / 10) / 10).toFixed(2).replace('.', ',')} m</strong> für deine Maße. Schön ist alles, was weich fällt: leichte Wolle, Viskose, Tencel oder feiner Leinenmix.`,
+  stoff: (R) => `${Legeplan.text(R, R.zu)} Schön ist alles, was weich fällt: leichte Wolle, Viskose, Tencel oder feiner Leinenmix.`,
   material: KURSE.hose.material,
   quellen: [
     ['Bundfalten konstruieren', 'Vorderhose aufschneiden, aufdrehen und die Falten neu anzeichnen: M. Müller & Sohn.', 'https://www.muellerundsohn.com/allgemein/hosen-mit-bundfalten-konstruieren/'],

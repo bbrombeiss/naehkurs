@@ -11,5 +11,5 @@ const KURSLISTE = [
   { id: 'jeans', stimme: 'stimme/jeans-', aufnahmen: [1, 2, 3, 4, 5, 6, 7], modell: 'jeans', stoff: 'denim', dateien: ['kurs-jeans.js'] },
   { id: 'gummi', stimme: 'stimme/gummi-', aufnahmen: [1, 2, 4, 5, 6], modell: 'gummi', stoff: 'tanne', dateien: ['kurs-gummi.js'] },
 ];
-const SKRIPTE = ['inhalte.js', 'schnitt.js', 'werkbank.js', ...KURSLISTE.flatMap((k) => k.dateien), 'teile.js', 'klang.js', 'druck.js', 'anprobe.js', 'anprobe-bild.js', 'anprobe-seite.js', 'app.js'];
+const SKRIPTE = ['inhalte.js', 'schnitt.js', 'werkbank.js', ...KURSLISTE.flatMap((k) => k.dateien), 'teile.js', 'legeplan.js', 'klang.js', 'druck.js', 'anprobe.js', 'anprobe-bild.js', 'anprobe-seite.js', 'app.js'];
 const AUFNAHMEN = KURSLISTE.flatMap((k) => k.aufnahmen.map((n) => `${k.stimme}${n}.js?v=${STAND}`));
