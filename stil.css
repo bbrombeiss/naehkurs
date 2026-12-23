@@ -116,3 +116,4 @@ body.nacht, .nacht .held { background: #14332B; color: #F4F1E6; } .nacht .haupt 
 .anprobe header { z-index: 2; } .marke.an span { display: none; } .karte .zeile .haupt { flex: 1 1 auto; } .karte .zeile .neben { flex: 0 0 auto; }
 .schild { max-width: 46%; white-space: normal; text-align: center; width: max-content; line-height: 1.25; }
 .marke.stumm span { visibility: hidden; } @media (orientation: landscape) and (max-height: 32rem) { .karte p { display: none; } .karte .zeile { margin-top: 0.5rem; } }
+.form input::placeholder { font-size: 0.8em; }

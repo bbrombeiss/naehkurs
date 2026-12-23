@@ -60,7 +60,7 @@ const Druck = (function () {
       return { s, umrisse, namen: [...new Set(namen)], x: 0, y: 0, w: W, h: b.h };
     });
   }
-  const ART_BAU = (R) => (R.tiefer0 ? `Bund ${zahl(R.tiefer0)} cm unter der Taille, ${R.formbund ? 'Formbund' : 'gerader Bund'}` : ''), KURZ = (R) => (R.yL < R.m.laenge ? `, ${zahl(R.m.laenge - R.yL)} cm kürzer` : '');
+  const ART_BAU = (R) => (R.modell === 'jeans' ? `${R.denim.name}, Bund ${zahl(R.tieferJ)} cm unter der Taille, ${R.jeansbund ? 'Formbund' : 'gerader Bund'}` : R.tiefer0 ? `Bund ${zahl(R.tiefer0)} cm unter der Taille, ${R.formbund ? 'Formbund' : 'gerader Bund'}` : ''), KURZ = (R) => (R.yL < R.m.laenge ? `, ${zahl(R.m.laenge - R.yL)} cm kürzer` : '');
   const zahl = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
   const TITEL = { stoff: 'Klassische Stoffhose', bundfalte: 'Bundfaltenhose', jeans: 'Jeans', gummi: 'Hose mit Gummibund' };
   const ZUGABEN = { stoff: 'Seiten- und Innenbeinnaht 1,5 cm, Taille und vordere Mitte 1 cm, hintere Mitte oben 3 cm und im Bogen 1 cm, Saum 4 cm', jeans: 'alle langen Nähte, Gesäßnaht und Sattel 1,5 cm für die Kappnaht, Taille 1 cm, Saum 3 cm', gummi: 'Seiten- und Innenbeinnaht 1,5 cm, Taille und Mitte 1 cm, Saum 4 cm' }; ZUGABEN.bundfalte = ZUGABEN.stoff;

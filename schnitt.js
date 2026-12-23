@@ -7,13 +7,19 @@ const bauSchnitt = function () {
     schmal: { name: 'Schmal', saum: 34, knie: 2.6, luft: 6.4 },
     gerade: { name: 'Gerade', saum: 44, knie: 1.3, luft: 8.5 },
     karotte: { name: 'Karotte', saum: 36, knie: 3.8, luft: 8.5 },
-    ausgestellt: { name: 'Ausgestellt', saum: 52, knie: -1.9, luft: 6.4, weich: true },
+    ausgestellt: { name: 'Ausgestellt', saum: 52, knie: -1.9, luft: 6.4, weich: 0.2 },
     weit: { name: 'Marlene', saum: 60, knie: 0, luft: 12 },
   };
   // Baukasten für die klassische Stoffhose. tiefer: so viele cm unter der Taille endet die Hose, darauf sitzt der Bund. hinten: so viel höher bleibt die hintere Mitte, damit die Hose im Sitzen deckt. kurz: cm weniger Länge.
   const LEIB = { hoch: { name: 'Taille', tiefer: 0 }, mittel: { name: 'Mittel', tiefer: 4, hinten: 0.5 }, tief: { name: 'Hüftig', tiefer: 7, hinten: 1 } }, BUND = { gerade: { name: 'Gerader Bund' }, form: { name: 'Formbund' } }, LAENGE = { lang: { name: 'Lang', kurz: 0 }, sieben: { name: '7/8', kurz: 10 } };
-  const BAU = { leib: 'hoch', bund: 'gerade', lang: 'lang' }, BUNDHOEHE = 4;
-  const STANDARD = { ...BAU,  taille: 76, huefte: 102, hueftTiefe: 21, sitz: 28, laenge: 104, schritt: 0, form: 'gerade', gesaess: 0, bauch: 0, spitzeV: 0, spitzeH: 0, ruecken: 0, hueftbogen: 0, beine: 0, bundmass: 0, knieUmfang: 0, wadeUmfang: 0 };
+  // Baukasten für die Jeans, eigene Werte im Maßsatz (jform, jleib, jbund, jlang, dehnung). schwung: so weit rückt das Knie beim Barrel nach außen. eng: so viel cm weniger Hüftweite bei Stretch, bund: Anteil der Körperweite für den Bund.
+  const JEANS = {
+    jform: { straight: { name: 'Straight', saum: 42, knie: 0.9, luft: 6.4 }, wide: { name: 'Wide Leg', saum: 58, knie: -0.5, luft: 12 }, barrel: { name: 'Barrel', saum: 40, knie: 4, luft: 10, schwung: 2.5, weich: 0.42 }, bootcut: { name: 'Bootcut', saum: 48, knie: -0.9, luft: 6.4, weich: 0.2 }, slim: { name: 'Slim', saum: 34, knie: 2.1, luft: 4.5 } },
+    jleib: { hoch: { name: 'Hoch', tiefer: 3 }, mittel: { name: 'Mittel', tiefer: 6, hinten: 0.5 }, tief: { name: 'Tief', tiefer: 9, hinten: 1 } }, jbund: BUND, jlang: LAENGE,
+    dehnung: { fest: { name: 'Fester Denim', eng: 0, bund: 1 }, stretch: { name: 'Stretch', eng: 3, bund: 0.975 } },
+  };
+  const BAU = { jleib: 'hoch', jbund: 'gerade', jlang: 'lang', dehnung: 'fest',  leib: 'hoch', bund: 'gerade', lang: 'lang' }, BUNDHOEHE = 4;
+  const STANDARD = { ...BAU,  taille: 76, huefte: 102, hueftTiefe: 21, sitz: 28, laenge: 104, schritt: 0, form: 'gerade', jform: 'straight', jbundmass: 0, gesaess: 0, bauch: 0, spitzeV: 0, spitzeH: 0, ruecken: 0, hueftbogen: 0, beine: 0, bundmass: 0, knieUmfang: 0, wadeUmfang: 0 };
   // Passform: Name, kleinster und größter Wert in cm. ruecken: hintere Mitte oben tiefer (Hohlkreuz) oder höher, hueftbogen: Seitennaht über der Hüftlinie runder oder flacher, beine: Saum nach außen (X-Beine) oder innen (O-Beine)
   const PASSFORM = { gesaess: [-3, 3], bauch: [0, 3], spitzeV: [-1, 2], spitzeH: [-1, 2.5], ruecken: [-1, 2], hueftbogen: [-1, 1.5], beine: [-2, 2] };
   // Name, Erklärung, Wort für mehr und weniger, betroffenes Teil
@@ -24,7 +30,7 @@ const bauSchnitt = function () {
   };
   const passwert = (k, v) => (v ? `${PASSNAMEN[k][v > 0 ? 2 : 3]}, ${String(Math.abs(v)).replace('.', ',')}\u00a0cm` : 'normal');
   // modell: 'stoff' klassische Stoffhose, 'bundfalte', 'jeans', 'gummi'
-  const SATTEL = { mitte: 6.5, seite: 3.5, tiefer: 3 }, SCHLITZ = { stoff: 17, bundfalte: 17, jeans: 14, gummi: 0 };
+  const SATTEL = { mitte: 6.5, seite: 3.5 }, SCHLITZ = { stoff: 17, bundfalte: 17, jeans: 17, gummi: 0 };
   const GRENZEN = { taille: [50, 150], huefte: [70, 170], hueftTiefe: [14, 30], sitz: [20, 40], laenge: [70, 130], schritt: [0, 110] };
 
   // Beinumfänge, aus der Hüfte geschätzt: Knie und Wade wachsen viel langsamer als die Hüfte
@@ -73,7 +79,7 @@ const bauSchnitt = function () {
   // Geschätzter Umfang d cm unter der Taille: der Körper wird erst langsam, dann schnell weiter. Ein gemessener Umfang auf Bundhöhe (m.bundmass) geht vor.
   const VERLAUF = [[0, 0], [0.143, 0.13], [0.19, 0.21], [0.222, 0.27], [0.333, 0.48], [0.39, 0.58], [0.5, 0.7], [0.75, 0.92], [1, 1]], anteil = (d, yH) => { const x = Math.min(1, d / yH), i = Math.max(1, VERLAUF.findIndex((q) => q[0] >= x)), [a, b] = [VERLAUF[i - 1], VERLAUF[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
   const woelbung = (n) => (n <= 0 || n >= 1 ? 0 : Math.sin(Math.PI * n) ** 2); // Hüftbogen zwischen Taille (0) und Hüftlinie (1)
-  function umfang(m, d) { const t = (LEIB[m.leib] || LEIB.hoch).tiefer, s = anteil(d, m.hueftTiefe); return m.bundmass && t ? m.taille + (m.bundmass - m.taille) * s / anteil(t, m.hueftTiefe) : m.taille + (m.huefte - m.taille) * s + 4 * m.hueftbogen * woelbung(d / m.hueftTiefe); }
+  function umfang(m, d, t = (LEIB[m.leib] || LEIB.hoch).tiefer, bm = m.bundmass) { const s = anteil(d, m.hueftTiefe); return bm && t ? m.taille + (bm - m.taille) * s / anteil(t, m.hueftTiefe) : m.taille + (m.huefte - m.taille) * s + 4 * m.hueftbogen * woelbung(d / m.hueftTiefe); }
 
   // Der Streifen, den ein Hosenteil zwischen d - 4 und d cm unter der Taille verliert, mit seinen Abnähern
   function streifen(T, d, bauch, vorn, mehr = 0) { // mehr: so viel höher bleibt die hintere Mitte stehen
@@ -96,8 +102,8 @@ const bauSchnitt = function () {
   }
 
   function rechne(mass) {
-    const m = { ...STANDARD, ...mass }, modell = SCHLITZ[m.modell] === undefined ? 'stoff' : m.modell, jeans = modell === 'jeans', gummi = modell === 'gummi', eV = jeans ? 0 : 0.5, eH = jeans ? 1 : 1.5, f = FORMEN[m.form] || FORMEN.gerade, H = m.huefte, T = m.taille;
-    const A = H / 12 + 1.5, sp = H / 16 + 0.5, yH = m.hueftTiefe, yS = m.sitz + 1, bau = modell === 'stoff', yL = m.laenge - (bau ? (LAENGE[m.lang] || LAENGE.lang).kurz : 0), yK = yS + (m.laenge - yS) / 2 - 5, diff = H - T;
+    const m = { ...STANDARD, ...mass }, modell = SCHLITZ[m.modell] === undefined ? 'stoff' : m.modell, jeans = modell === 'jeans', gummi = modell === 'gummi', wahl = (k) => JEANS[k][m[k]] || JEANS[k][STANDARD[k]], denim = jeans ? wahl('dehnung') : null, jl = jeans ? wahl('jleib') : null, eV = jeans ? -denim.eng / 4 : 0.5, eH = jeans ? 1 - denim.eng / 4 : 1.5, f = jeans ? wahl('jform') : FORMEN[m.form] || FORMEN.gerade, H = m.huefte, T = m.taille;
+    const A = H / 12 + 1.5, sp = H / 16 + 0.5, yH = m.hueftTiefe, yS = m.sitz + 1, bau = modell === 'stoff', yL = m.laenge - (bau ? (LAENGE[m.lang] || LAENGE.lang).kurz : jeans ? wahl('jlang').kurz : 0), yK = yS + (m.laenge - yS) / 2 - 5, diff = H - T;
     const abnV = jeans || gummi ? 0 : diff >= 32 ? 2.5 : diff >= 20 ? 2 : diff >= 12 ? 1 : 0, abnH = gummi ? 0 : (diff >= 32 ? 2.5 : diff >= 20 ? 2 : diff >= 14 ? 1.5 : diff >= 8 ? 1 : 0) * (jeans ? 0.65 : 1);
     const mehr = beinZugabe(m, f), saum = (f.saum + mehr.saum) / 4 - 0.5, knie = f.saum / 4 - 0.5 + f.knie + mehr.knie / 4;
 
@@ -119,11 +125,13 @@ const bauSchnitt = function () {
     // Starkes oder flaches Gesäß: oberhalb der Hüftlinie um den Punkt an der Seitennaht auf- oder zudrehen
     if (m.gesaess) { const w = Math.asin(m.gesaess / (h.seiteH[0] - xb)); for (const k of ['mitteO', 'mitteK', 'seiteO']) h[k] = dreh(h[k], h.seiteH, w); }
 
+    // Barrel: beide Nähte am Knie nach außen, der Saum bleibt
+    if (f.schwung) for (const p of [v, h]) { p.kniI[0] += f.schwung; p.kniA[0] += f.schwung; }
     // X- und O-Beine: der Unterschenkel schwenkt vom Knie an nach außen oder innen. Der Fadenlauf bleibt.
     if (m.beine) for (const p of [v, h]) for (const k of ['sauI', 'sauA']) p[k][0] += m.beine;
     const rundung = ([x, y]) => [x + (m.hueftbogen ? m.hueftbogen * woelbung(y / yH) : 0), y];
     // Unterschenkel: gerade Linie, beim ausgestellten Bein ohne Knick aus der Richtung des Oberschenkels heraus
-    const unten = (a, b, r) => { if (!f.weich) return gerade(a, b, 10); const n = (b[1] - a[1]) * 0.2 / r[1]; return bez2(a, [a[0] + r[0] * n, a[1] + r[1] * n], b, 10); };
+    const unten = (a, b, r) => { if (!f.weich) return gerade(a, b, 10); const n = (b[1] - a[1]) * f.weich / r[1]; return bez2(a, [a[0] + r[0] * n, a[1] + r[1] * n], b, 10); };
     const seite = (p) => kette(
       bez3(p.seiteO, [p.seiteO[0] + (p.seiteH[0] - p.seiteO[0]) * 0.55, p.seiteO[1] + (yH - p.seiteO[1]) * 0.33], [p.seiteH[0], yH * 0.66], p.seiteH, 14),
       bez3(p.seiteH, [p.seiteH[0] + 0.1, yH + (yS - yH) * 1.4], [p.kniA[0] + (p.seiteS[0] - p.kniA[0]) * 0.28, yK - (yK - yS) * 0.42], p.kniA, 24), unten(p.kniA, p.sauA, [p.kniA[0] - (p.kniA[0] + (p.seiteS[0] - p.kniA[0]) * 0.28), (yK - yS) * 0.42])).map(rundung);
@@ -152,21 +160,26 @@ const bauSchnitt = function () {
       vorn.falten = zwei ? [{ a: 0, b: 5 }, { a: 5 + d2, b: 8 + d2 }] : [{ a: 0, b: 6 }]; vorn.auf = f0;
     }
     // Jeans: Taille tiefer setzen, hinten den Sattel abtrennen
-    let sattel = null;
+    let sattel = null, jeansbund = null;
     const hoehe = (t, k, s, e) => { t.mitte = ab(t.mitte, s); t.seite = ab(t.seite, e); t.p.mitteO = t.mitte[0]; t.p.seiteO = t.seite[0]; t.taille = k ? k(t.mitte[0], t.seite[0]) : gerade(t.mitte[0], t.seite[0], 8); };
     const grund = { vorn: vorn.taille, hinten: hinten.taille };
     if (jeans) {
       const bo = (a, z) => bez2(a, [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2 + 0.35], z, 8);
-      hoehe(vorn, bo, SATTEL.tiefer, SATTEL.tiefer); hoehe(hinten, null, SATTEL.tiefer, SATTEL.tiefer);
+      const tj = jl.tiefer, sM = SATTEL.mitte - (tj - 3) * 0.25, sS = SATTEL.seite - (tj - 3) / 12, w = abnH * 0.75 * (1 - (tj - 3) / 12), am = (d) => umfang(m, Math.max(0, d), tj, m.jbundmass) * denim.bund;
+      hoehe(vorn, bo, tj, tj); hoehe(hinten, null, tj - (jl.hinten || 0), tj);
+      // Obere Weite auf den Körper bringen: der Unterschied geht an den vier Seitennahtkanten weg und läuft zur Hüfte aus. Ein gerader Bund richtet sich nach der Weite etwas höher, sonst steht er oben ab.
+      const ziel = am(m.jbund === 'form' ? tj : tj - 1), enger = () => { const zuviel = (2 * (laenge(vorn.taille) + laenge(hinten.taille) - (abnH ? 2 * w : 0)) - 1 - ziel) / 4; for (const t of [vorn, hinten]) { const y0 = t.seite[0][1]; t.seite = t.seite.map((q) => (q[1] < yH ? [q[0] - zuviel * sanft((yH - q[1]) / (yH - y0)) ** 1.4, q[1]] : q)); } };
+      for (let i = 0; i < 3; i++) { enger(); const l = laenge(hinten.seite) - laenge(vorn.seite); hoehe(vorn, bo, 0, Math.max(0, -l)); hoehe(hinten, null, 0, Math.max(0, l)); }
+      if (m.jbund === 'form') jeansbund = { unten: ziel, oben: am(tj - BUNDHOEHE) };
       const o = [h.mitteO, h.seiteO], mi = hinten.mitte, se = hinten.seite;
-      hoehe(hinten, null, SATTEL.mitte, SATTEL.seite); const u = [h.mitteO, h.seiteO], punkt = (a, z, n) => [a[0] + (z[0] - a[0]) * n, a[1] + (z[1] - a[1]) * n];
+      hoehe(hinten, null, sM, sS); const u = [h.mitteO, h.seiteO], punkt = (a, z, n) => [a[0] + (z[0] - a[0]) * n, a[1] + (z[1] - a[1]) * n];
       // Abnäher enden genau auf der Sattelnaht und werden beim Zusammenlegen des Sattels geschlossen
-      const w = abnH * 0.75, l = Math.hypot(o[1][0] - o[0][0], o[1][1] - o[0][1]), ds = abnH ? [1 / 3, 2 / 3] : [], qx = [(o[1][0] - o[0][0]) / l, (o[1][1] - o[0][1]) / l];
+      const l = Math.hypot(o[1][0] - o[0][0], o[1][1] - o[0][1]), ds = abnH ? [1 / 3, 2 / 3] : [], qx = [(o[1][0] - o[0][0]) / l, (o[1][1] - o[0][1]) / l];
       const keile = ds.map((n) => { const c = punkt(...o, n), s = punkt(...u, n); return { spitze: s, li: [c[0] - qx[0] * w / 2, c[1] - qx[1] * w / 2], re: [c[0] + qx[0] * w / 2, c[1] + qx[1] * w / 2] }; });
-      const kM = kuerze(mi, SATTEL.mitte), kS = kuerze(se, SATTEL.seite), stuecke = []; for (let i = 0; i <= keile.length; i++) stuecke.push([...(i ? [keile[i - 1].spitze, keile[i - 1].re] : [u[0], ...[...kM].reverse().slice(1)]), ...(i < keile.length ? [keile[i].li, keile[i].spitze] : [o[1], ...kS.slice(1)])]);
+      const kM = kuerze(mi, sM), kS = kuerze(se, sS), stuecke = []; for (let i = 0; i <= keile.length; i++) stuecke.push([...(i ? [keile[i - 1].spitze, keile[i - 1].re] : [u[0], ...[...kM].reverse().slice(1)]), ...(i < keile.length ? [keile[i].li, keile[i].spitze] : [o[1], ...kS.slice(1)])]);
       const zu = (n) => { let fn = (q) => q; return stuecke.map((s, i) => { if (i) { const k = keile[i - 1], c = k.spitze, win = Math.atan2(k.li[1] - c[1], k.li[0] - c[0]) - Math.atan2(k.re[1] - c[1], k.re[0] - c[0]), vor = fn; fn = (q) => vor(dreh(q, c, win * n)); } return s.map(fn); }); };
       const g = zu(1), g0 = g[0], gn = g[g.length - 1], unten = [g0[0], ...keile.map((_, i) => g[i + 1][0]), gn[gn.length - 1]], obenP = [g0[kM.length - 1], ...keile.map((_, i) => g[i + 1][1]), gn[gn.length - kS.length]];
-      sattel = { flach: [...[...kM].reverse(), ...kS], stuecke, keile, zu, oben: rund(obenP), unten: rund(unten), mitte: g0.slice(0, kM.length).reverse(), seite: gn.slice(-kS.length) };
+      sattel = { hoehe: sM, flach: [...[...kM].reverse(), ...kS], stuecke, keile, zu, oben: rund(obenP), unten: rund(unten), mitte: g0.slice(0, kM.length).reverse(), seite: gn.slice(-kS.length) };
     }
     // Abnäher: Mitte auf der Taillenlinie, Inhalt, Länge
     vorn.abnaeher = abnV && !vorn.falten ? [{ m: [0, 0], w: abnV, l: 10 }] : [];
@@ -191,8 +204,8 @@ const bauSchnitt = function () {
     const weite = (t) => laenge(t.taille) - (t.falten || []).reduce((s, q) => s + q.b - q.a, 0) - t.abnaeher.reduce((s, q) => s + q.w, 0), obenrum = 2 * (weite(vorn) + (jeans ? laenge(sattel.oben) : weite(hinten)));
     const bisKnie = (t) => laenge(t.innen.slice(0, 21));
     return {
-      m, modell, f, sattel, grund, schlitz: SCHLITZ[modell] - tief, leib, tiefer0: tief, formbund, A, sp, xb, yH, yS, yK, yL, knie, saum, abnV, abnH, vorn, hinten, tiefer: h.spitze[1] - yS,
-      werte: { schrittnaht: laenge(vorn.mitte) + laenge(hinten.mitte) + (jeans ? laenge(sattel.mitte) : 0), zurTaille: jeans ? 2 * SATTEL.tiefer : 2 * tief - (leib.hinten || 0), innenV: bisKnie(vorn), innenH: bisKnie(hinten), seiteV: laenge(vorn.seite), seiteH: laenge(hinten.seite), hueftweite: H + 2 * (eV + eH) + 2 * (vorn.auf ? vorn.auf * oeffnung(yH, yK) : 0), oben: obenrum, bundweite: jeans || tief ? obenrum - 1 : gummi ? obenrum : T, gummi: Math.round(T * 0.9), saumweite: 4 * saum + 2, knieweite: 4 * knie + 2, mehr }  /* die Hose ist oben 1 cm weiter und wird eingehalten */,
+      m, modell, f, sattel, jeansbund, denim, tieferJ: jeans ? jl.tiefer : 0, grund, schlitz: SCHLITZ[modell] - (jeans ? jl.tiefer : tief), leib, tiefer0: tief, formbund, A, sp, xb, yH, yS, yK, yL, knie, saum, abnV, abnH, vorn, hinten, tiefer: h.spitze[1] - yS,
+      werte: { schrittnaht: laenge(vorn.mitte) + laenge(hinten.mitte) + (jeans ? laenge(sattel.mitte) : 0), zurTaille: jeans ? 2 * jl.tiefer - (jl.hinten || 0) : 2 * tief - (leib.hinten || 0), innenV: bisKnie(vorn), innenH: bisKnie(hinten), seiteV: laenge(vorn.seite), seiteH: laenge(hinten.seite), hueftweite: H + 2 * (eV + eH) + 2 * (vorn.auf ? vorn.auf * oeffnung(yH, yK) : 0), oben: obenrum, bundweite: jeans || tief ? obenrum - 1 : gummi ? obenrum : T, gummi: Math.round(T * 0.9), saumweite: 4 * saum + 2, knieweite: 4 * knie + 2, mehr }  /* die Hose ist oben 1 cm weiter und wird eingehalten */,
     };
   }
 
@@ -215,7 +228,7 @@ const bauSchnitt = function () {
       const flach = Math.abs((b[0] - a[0]) * (n[1][1] - n[0][1]) - (b[1] - a[1]) * (n[1][0] - n[0][0])) < 0.35 * Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(n[1][0] - n[0][0], n[1][1] - n[0][1]); if (flach) aus.push(b, n[0]); else aus.push(q); });
     return aus;
   }
-  return { FORMEN, LEIB, BUND, LAENGE, BAU, BUNDHOEHE, STANDARD, GRENZEN, PASSFORM, PASSNAMEN, passwert, SATTEL, rechne, umfang, beinMass, beinZugabe, zugabe, rand, oeffnung, ab, kuerze, rund, dreh, laenge, gerade, bez2, bez3, kette };
+  return { JEANS, FORMEN, LEIB, BUND, LAENGE, BAU, BUNDHOEHE, STANDARD, GRENZEN, PASSFORM, PASSNAMEN, passwert, SATTEL, rechne, umfang, beinMass, beinZugabe, zugabe, rand, oeffnung, ab, kuerze, rund, dreh, laenge, gerade, bez2, bez3, kette };
 };
 const Schnitt = bauSchnitt();
 if (typeof module !== 'undefined') module.exports = Schnitt;
