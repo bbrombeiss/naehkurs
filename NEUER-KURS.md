@@ -19,5 +19,12 @@ Die App ist ein Gerüst für beliebig viele Kurse. Bisher gibt es vier Hosen: kl
 - `schnitt.js`: rechnet Vorder- und Hinterhose für alle Modelle, samt Anpassung an die Figur
 - `teile.js`: Bund, Besätze, Taschen und alle anderen Kleinteile
 - `druck.js`: macht daraus das PDF für A4 und für den Copyshop
+- `anprobe.js`: Puppe und Stoffberechnung der digitalen Anprobe
+- `anprobe-bild.js`: zeichnet Puppe und Hose
+- `anprobe-seite.js`: Seite „Anprobe“ mit Bedienung und Befund
+
+## Neue Hosenvarianten
+
+Beinform, Leibhöhe, Bund und Länge stehen oben in `schnitt.js` als Listen (`FORMEN`, `LEIB`, `BUND`, `LAENGE`). Ein neuer Eintrag in `FORMEN` erscheint von selbst auf der Schnittseite, in der Anprobe und im PDF. Leibhöhe, Bund, Länge und Anprobe gibt es bisher nur für das Modell `stoff`. Die Animationen im Kurs zeigen immer die Grundform mit geradem Bund in der Taille.
 
 Fortschritt, Notizen, Materialliste und Stofffarbe speichert die App für jeden Kurs getrennt. Körpermaße und Figuranpassung gelten für alle.

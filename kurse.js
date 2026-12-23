@@ -1,6 +1,6 @@
 // Verzeichnis aller Kurse. Ein neues Kleidungsstück braucht nur einen Eintrag hier und seine eigenen Dateien.
 // Wie das geht, steht in NEUER-KURS.md.
-const STAND = 4; // bei jeder Veröffentlichung um eins erhöhen, auch in sw.js
+const STAND = 5; // bei jeder Veröffentlichung um eins erhöhen, auch in sw.js
 const KURSE = {}; // füllt jede Kursdatei selbst: KURSE.hose = { ... }
 // Übernimmt einen Schritt aus der Stoffhose samt Aufnahme: Lektion und Schritt ab 1. Neu sein darf nur, was nicht vorgelesen wird, etwa masse.
 const WIE = (l, s, neu = {}) => ({ ...KURSE.hose.lektionen[l - 1].schritte[s - 1], ton: `stimme/${l}`, ...neu });
@@ -11,5 +11,5 @@ const KURSLISTE = [
   { id: 'jeans', stimme: 'stimme/jeans-', aufnahmen: [1, 2, 3, 4, 5, 6, 7], modell: 'jeans', stoff: 'denim', dateien: ['kurs-jeans.js'] },
   { id: 'gummi', stimme: 'stimme/gummi-', aufnahmen: [1, 2, 4, 5, 6], modell: 'gummi', stoff: 'tanne', dateien: ['kurs-gummi.js'] },
 ];
-const SKRIPTE = ['inhalte.js', 'schnitt.js', 'werkbank.js', ...KURSLISTE.flatMap((k) => k.dateien), 'teile.js', 'klang.js', 'druck.js', 'app.js'];
+const SKRIPTE = ['inhalte.js', 'schnitt.js', 'werkbank.js', ...KURSLISTE.flatMap((k) => k.dateien), 'teile.js', 'klang.js', 'druck.js', 'anprobe.js', 'anprobe-bild.js', 'anprobe-seite.js', 'app.js'];
 const AUFNAHMEN = KURSLISTE.flatMap((k) => k.aufnahmen.map((n) => `${k.stimme}${n}.js?v=${STAND}`));

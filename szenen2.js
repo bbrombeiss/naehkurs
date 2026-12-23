@@ -47,12 +47,13 @@
 
   // ---------- 6 Flügeltasche ----------
   const fl = (R) => {
-    const o = R.vorn.seite, bei = (y) => { const i = o.findIndex((q) => q[1] >= y), n = (y - o[i - 1][1]) / (o[i][1] - o[i - 1][1]); return [mix(o[i - 1][0], o[i][0], n), y]; }, tl = R.vorn.taille, hoch = (x) => { const i = Math.max(1, tl.findIndex((q) => q[0] >= x)), n = (x - tl[i - 1][0]) / (tl[i][0] - tl[i - 1][0] || 1); return [x, mix(tl[i - 1][1], tl[i][1], n)]; }, a = hoch(R.vorn.p.seiteO[0] - 4), e = bei(18), x1 = a[0] - 7, o1 = hoch(x1), seite = (y) => [...o.filter((q) => q[1] < y), bei(y)];
-    const rest = kappe(R.vorn.umriss, 32), ohne = [...tl.filter((q) => q[0] < a[0]), a, e, ...o.filter((q) => q[1] > 18 && q[1] < 32), bei(32), ...[...R.vorn.innen].reverse().filter((q) => q[1] < 32), ...[...R.vorn.mitte].reverse()];
-    const beutel = [o1, a, R.vorn.p.seiteO, ...seite(21).slice(1), ...bez2(bei(21), [bei(24)[0] - 1, 27.5], [x1 + 5, 27.5], 8), ...bez2([x1 + 5, 27.5], [x1, 27.5], [x1, 23], 6)], ecke = [a, R.vorn.p.seiteO, ...seite(18).slice(1)];
-    const links = [o1, a, e, bei(21), ...bez2(bei(21), [bei(24)[0] - 1, 27.5], [x1 + 5, 27.5], 8), ...bez2([x1 + 5, 27.5], [x1, 27.5], [x1, 23], 6)];
+    const t0 = R.tiefer0 || 0, u = t0 ? Math.max(0, t0 - 2) : 0; // u: so viel tiefer endet der Eingriff bei einer tiefer sitzenden Hose
+    const o = R.vorn.seite, bei = (y) => { const i = o.findIndex((q) => q[1] >= y), n = (y - o[i - 1][1]) / (o[i][1] - o[i - 1][1]); return [mix(o[i - 1][0], o[i][0], n), y]; }, tl = R.vorn.taille, hoch = (x) => { const i = Math.max(1, tl.findIndex((q) => q[0] >= x)), n = (x - tl[i - 1][0]) / (tl[i][0] - tl[i - 1][0] || 1); return [x, mix(tl[i - 1][1], tl[i][1], n)]; }, a = hoch(R.vorn.p.seiteO[0] - 4), e = bei(18 + u), x1 = a[0] - 7, o1 = hoch(x1), seite = (y) => [...o.filter((q) => q[1] < y), bei(y)];
+    const rest = kappe(R.vorn.umriss, 32), ohne = [...tl.filter((q) => q[0] < a[0]), a, e, ...o.filter((q) => q[1] > 18 + u && q[1] < 32), bei(32), ...[...R.vorn.innen].reverse().filter((q) => q[1] < 32), ...[...R.vorn.mitte].reverse()];
+    const beutel = [o1, a, R.vorn.p.seiteO, ...seite(21 + u).slice(1), ...bez2(bei(21 + u), [bei(24 + u)[0] - 1, 27.5 + u], [x1 + 5, 27.5 + u], 8), ...bez2([x1 + 5, 27.5 + u], [x1, 27.5 + u], [x1, 23 + u], 6)], ecke = [a, R.vorn.p.seiteO, ...seite(18 + u).slice(1)];
+    const links = [o1, a, e, bei(21 + u), ...bez2(bei(21 + u), [bei(24 + u)[0] - 1, 27.5 + u], [x1 + 5, 27.5 + u], 8), ...bez2([x1 + 5, 27.5 + u], [x1, 27.5 + u], [x1, 23 + u], 6)];
     const n = [e[1] - a[1], a[0] - e[0]], l = Math.hypot(...n), d = (w) => [[a[0] - n[0] / l * w, a[1] - n[1] / l * w], [e[0] - n[0] / l * w, e[1] - n[1] / l * w]];
-    return { a, e, x1, o1, hoch, bei, seite, rest, ohne, beutel, links, ecke, d };
+    return { u, a, e, x1, o1, hoch, bei, seite, rest, ohne, beutel, links, ecke, d };
   };
   const FBOX = (R) => [R.vorn.p.mitteO[0] - 6, -5, 37, 36];
   s('fluegel1', null, 12, (b, P, t, { R }) => {
@@ -64,7 +65,7 @@
     b.stoff(f.ohne, 'ober', { h: 0.9 }); if (t <= 10.6) b.mit({ x: (1 - P(0.6, 1.8)) * 14, a: P(0.6, 1.2) }, () => b.klappe(f.links, f.a, f.e, k1, 'futter', 'futter')); b.naht(f.d(0.7), P(2.2, 4.8) , { a: 1 - P(6.8, 7.4), f: '#7A4A1E' }); b.wort('rechts auf rechts', f.x1 - 1, 12, { a: da(P, 1.4, 6.4) });
     const sc = P(5, 6.6); if (laeuft(sc)) { const q = ort(f.d(0.25), sc); b.schere(q.x, q.y, q.w); } if (t > 8.4 && t < 10.7) b.naht(f.d(-0.35), P(8.5, 10.3), { f: '#7A4A1E' }); b.wort('auf den Beutel steppen', f.a[0] - 6, 22, { a: da(P, 8.4, 10.3) }); b.naht(f.d(0.6), P(12.4, 14.8)); b.wort('6 mm', f.a[0] - 6, 10, { a: P(14.4, 14.9), zu: ort(f.d(0.6), 0.5) && [ort(f.d(0.6), 0.5).x, ort(f.d(0.6), 0.5).y] });
   });
-  const huefte = (f) => { const i = f.d(4), u = f.bei(20.5); const x = i[0][0] - 0.4; return [f.hoch(x), f.seite(18)[0], ...f.seite(20.5).slice(1), u, [i[1][0] - 0.6, 20.5]]; };
+  const huefte = (f) => { const i = f.d(4), y = 20.5 + f.u, u = f.bei(y); const x = i[0][0] - 0.4; return [f.hoch(x), f.seite(y)[0], ...f.seite(y).slice(1), u, [i[1][0] - 0.6, y]]; };
   s('fluegel3', null, 14, (b, P, t, { R }) => {
     const f = fl(R), r = P(5.6, 7.6), h = huefte(f), ik = [h[0], h[h.length - 1]]; b.sicht(...FBOX(R)); b.tisch(); const dx = (1 - r) * 3; if (r > 0) b.mit({ a: 0 }, () => {});
     b.mit({ x: dx, y: 0 }, () => { b.stoff(f.beutel, 'futter', { h: 0.7 }); b.mit({ y: (1 - P(0.6, 1.8)) * -9, a: P(0.6, 1.2) }, () => b.stoff(h, 'ober', { h: 0.5 })); b.zickzack(ik, P(1.8, 2.2), { b: 0.5 }); b.naht([[ik[0][0] + 0.5, ik[0][1]], [ik[1][0] + 0.5, 20.4]], P(2.4, 4.8)); }); b.wort('Hüftteil', f.a[0] + 1.6, 7, { a: da(P, 1.6, 5.4) });

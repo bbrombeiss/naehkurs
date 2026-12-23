@@ -28,7 +28,7 @@ const Druck = (function () {
     else if (!hinten) { const f = SZENEN._.fl(R); s += linie(f.a, f.e, 'p') + wort(f.a[0] - 0.6, f.a[1] + 6, 'Flügeltasche', 4, 'start', 72); }
     if (!hinten && R.schlitz) { const i = T.mitte.findIndex((q) => q[1] >= o + R.schlitz), q = T.mitte[i]; s += linie([q[0] - 0.7, q[1]], [q[0] + 0.7, q[1]], 's') + wort(q[0] + 0.9, q[1] + 0.12, 'Schlitzende', 4); }
     const x = hinten ? 2 : 1.5, passt = ['gesaess', 'bauch', 'spitzeV', 'spitzeH'].filter((k) => R.m[k]).map((k) => `${{ gesaess: 'Gesäß', bauch: 'Bauch', spitzeV: 'Schrittspitze vorn', spitzeH: 'Schrittspitze hinten' }[k]} ${R.m[k] > 0 ? '+' : '-'}${zahl(Math.abs(R.m[k]))} cm`);
-    s += wort(x, R.yS + 9, name, 11) + wort(x, R.yS + 10.2, '2 × im Oberstoff, gegengleich', 5) + wort(x, R.yS + 11.1, `Taille ${zahl(R.m.taille)}, Hüfte ${zahl(R.m.huefte)}, Form ${R.f.name}`, 5) + wort(x, R.yS + 12, 'außen: Schnittkante, gestrichelt: Nahtlinie', 5) + passt.map((t, i) => wort(x, R.yS + 12.9 + i * 0.7, t, 4)).join('');
+    s += wort(x, R.yS + 9, name, 11) + wort(x, R.yS + 10.2, '2 × im Oberstoff, gegengleich', 5) + wort(x, R.yS + 11.1, `Taille ${zahl(R.m.taille)}, Hüfte ${zahl(R.m.huefte)}, Form ${R.f.name}`, 5) + (ART_BAU(R) ? wort(x, R.yS + 12 + 0.9 + passt.length * 0.7, ART_BAU(R), 4) : '') + wort(x, R.yS + 12, 'außen: Schnittkante, gestrichelt: Nahtlinie', 5) + passt.map((t, i) => wort(x, R.yS + 12.9 + i * 0.7, t, 4)).join('');
     const k = Teile.kasten(z); return { s, name, umrisse: [z], x: k.x * 10 - 3, y: k.y * 10 - 3, w: k.w * 10 + 6, h: k.h * 10 + 6 };
   }
   // Ein Kleinteil: Schnittkante, Nahtlinie, Fadenlauf, Beschriftung
@@ -51,6 +51,7 @@ const Druck = (function () {
       return { s, umrisse, namen: [...new Set(namen)], x: 0, y: 0, w: W, h: b.h };
     });
   }
+  const ART_BAU = (R) => (R.tiefer0 ? `Bund ${zahl(R.tiefer0)} cm unter der Taille, ${R.formbund ? 'Formbund' : 'gerader Bund'}` : ''), KURZ = (R) => (R.yL < R.m.laenge ? `, ${zahl(R.m.laenge - R.yL)} cm kürzer` : '');
   const zahl = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
   const TITEL = { stoff: 'Klassische Stoffhose', bundfalte: 'Bundfaltenhose', jeans: 'Jeans', gummi: 'Hose mit Gummibund' };
   const ZUGABEN = { stoff: 'Seiten- und Innenbeinnaht 1,5 cm, Taille und vordere Mitte 1 cm, hintere Mitte oben 3 cm und im Bogen 1 cm, Saum 4 cm', jeans: 'alle langen Nähte, Gesäßnaht und Sattel 1,5 cm für die Kappnaht, Taille 1 cm, Saum 3 cm', gummi: 'Seiten- und Innenbeinnaht 1,5 cm, Taille und Mitte 1 cm, Saum 4 cm' }; ZUGABEN.bundfalte = ZUGABEN.stoff;
@@ -58,7 +59,7 @@ const Druck = (function () {
   function belegt(t, x, y) { const inn = (px, py) => { let c = false; for (const u of t.umrisse) for (let i = 0, j = u.length - 1; i < u.length; j = i++) if ((u[i][1] * 10 > py) !== (u[j][1] * 10 > py) && px < (u[j][0] - u[i][0]) * 10 * (py - u[i][1] * 10) / ((u[j][1] - u[i][1]) * 10) + u[i][0] * 10) c = !c; return c; }; for (let i = 0; i <= 24; i++) for (let j = 0; j <= 34; j++) if (inn(x + B * i / 24, y + H * j / 34)) return true; return false; }
 
   const pruef = (x, y) => pfad([[x, y], [x + 10, y], [x + 10, y + 10], [x, y + 10]], 's', true) + wort(x + 5, y + 4.8, 'Prüfquadrat', 7, 'middle') + wort(x + 5, y + 5.8, 'genau 10 × 10 cm', 7, 'middle');
-  const masse = (R) => `Taille ${zahl(R.m.taille)} cm, Hüfte ${zahl(R.m.huefte)} cm, Sitzhöhe ${zahl(R.m.sitz)} cm, Seitenlänge ${zahl(R.m.laenge)} cm, Form ${R.f.name}`;
+  const masse = (R) => `Taille ${zahl(R.m.taille)} cm, Hüfte ${zahl(R.m.huefte)} cm, Sitzhöhe ${zahl(R.m.sitz)} cm, Seitenlänge ${zahl(R.m.laenge)} cm, Form ${R.f.name}${KURZ(R)}`;
 
   // Alle A4-Blätter als PDF-Zeichenbefehle: erst das Prüfblatt, dann Vorder- und Hinterhose, dann die Kleinteile
   function seiten(R) {
@@ -79,7 +80,7 @@ const Druck = (function () {
     });
     let y = 2.8, k = wort(2, y, `Dein Schnitt: ${TITEL[R.modell]}`, 9, 'start', 0, true);
     const absatz = (text, g, fett, ein = 0) => { let z = ''; const los = () => { y += g * 0.14; k += wort(2 + ein, y, z, g, 'start', 0, fett); z = ''; }; for (const w of text.split(' ')) { if (z && breite(z + ' ' + w, g, fett) > 170 - ein * 10) los(); z += (z ? ' ' : '') + w; } los(); };
-    y += 0.3; absatz(masse(R), 4.2); y += 0.7; k += pruef(2, y); y += 10.5;
+    y += 0.3; absatz(masse(R), 4.2); if (ART_BAU(R)) absatz(ART_BAU(R), 4.2); y += 0.7; k += pruef(2, y); y += 10.5;
     absatz('Zuerst nur dieses Blatt drucken und nachmessen.', 4.2, true); absatz('Stimmt das Quadrat nicht, stell den Druck auf 100 % oder „Tatsächliche Größe“ und schalte „An Seite anpassen“ aus.', 4); y += 0.2;
     for (const p of [...plaene, 'Spalten von links nach rechts, Reihen von oben nach unten', `Nahtzugaben sind enthalten: ${ZUGABEN[R.modell]}`, 'Einlage schneidest du ohne Nahtzugabe', ...(R.modell === 'gummi' ? [`Gummi: 4 cm breit, zum Anfang ${R.werte.gummi} cm lang, dann am Körper anpassen`] : []), 'Erst aus Nessel nähen, dann in den Oberstoff schneiden']) { y += 0.08; k += wort(2, y + 3.7 * 0.14, '•', 3.7); absatz(p, 3.7, false, 0.45); }
     return { teile, blaetter: [k, ...aus].map((s) => ({ s, w: 210, h: 297 })), anzahl: aus.length + 1, ende: y };
@@ -87,7 +88,7 @@ const Druck = (function () {
 
   // Großer Bogen für den Copyshop: A0, alle Teile am Stück
   function bogen(R) {
-    const lang = [teil(R, false), teil(R, true)].map((t) => ({ ...t, kleinteil: true })), prfg = { name: 'Prüfquadrat', kleinteil: true, s: pruef(0, 0) + wort(0, 11, TITEL[R.modell], 6, 'start', 0, true) + wort(0, 11.7, masse(R), 3.4) + wort(0, 12.3, 'Druck in Originalgröße (100 %), Nahtzugaben enthalten', 3.4), umrisse: [[[0, 0], [12.4, 0], [12.4, 12.4], [0, 12.4]]], x: -3, y: -3, w: 130, h: 130 };
+    const lang = [teil(R, false), teil(R, true)].map((t) => ({ ...t, kleinteil: true })), prfg = { name: 'Prüfquadrat', kleinteil: true, s: pruef(0, 0) + wort(0, 11, TITEL[R.modell], 6, 'start', 0, true) + wort(0, 11.7, masse(R) + (ART_BAU(R) ? ', ' + ART_BAU(R) : ''), 3.4) + wort(0, 12.3, 'Druck in Originalgröße (100 %), Nahtzugaben enthalten', 3.4), umrisse: [[[0, 0], [12.4, 0], [12.4, 12.4], [0, 12.4]]], x: -3, y: -3, w: 130, h: 130 };
     const klein = Teile.klein(R), hoch = Math.max(1189, Math.ceil(Math.max(...lang.map((t) => t.h), ...klein.map((t) => { const k = Teile.kasten(t.umriss); return Math.max(k.w, k.h) * 10; })) + 28)), teile = gepackt([...lang, prfg, ...klein], 821, [hoch - 20]);
     return { teile, blaetter: teile.map((t, i) => { const h = Math.max(...t.umrisse.flat().map((q) => q[1])) * 10 < 570 ? 594 : hoch; return { s: `q 1 0 0 1 10 10 cm /T${i} Do Q\n${wort(2, (h - 4) / 10, `Bogen ${i + 1} von ${teile.length}: 84,1 × ${zahl(h / 10)} cm`, 4)}`, w: 841, h }; }), anzahl: teile.length };
   }

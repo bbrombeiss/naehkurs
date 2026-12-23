@@ -9,7 +9,7 @@ KURSE.hose = {
   lektionen: [
   {
     id: 'schnitt', titel: 'Maß und Schnitt', kurz: 'Grundschnitt nach Körpermaßen',
-    andere: 'Mit den Formen Schmal, Gerade und Marlene ändern sich nur Knie- und Saumweite. Für Bundfalten drehst du die Vorderhose am Knie auf und legst die Mehrweite in den Hosenbruch.',
+    andere: 'Mit der Beinform ändern sich nur Knie- und Saumweite, von Schmal über Karotte bis Marlene. Leibhöhe, Bund und Länge stellst du bei „Schnitt nach Maß“ ein. Für Bundfalten drehst du die Vorderhose am Knie auf und legst die Mehrweite in den Hosenbruch.',
     schritte: [
       { titel: 'Maß nehmen', szene: 'mass', text: 'Zuerst bindest du dir ein schmales Band um die Taille, dann hast du einen festen Ausgangspunkt. Von dort misst du alles andere: die Hüfte an der stärksten Stelle, die Hüfttiefe, die Seitenlänge und, im Sitzen, die Sitzhöhe.', masse: ['Hüfttiefe: Taille bis stärkste Stelle, an der Seite', 'Sitzhöhe (Leibhöhe): im Sitzen, Taille bis Stuhlfläche', 'Schrittnaht: vordere Taille durch den Schritt bis hintere Taille'], kniff: 'Miss auch die ganze Schrittnaht. Damit kannst du später prüfen, ob der Schnitt wirklich zum Körper passt.' },
       { titel: 'Grundgerüst', szene: 'geruest', text: 'Zeichne zuerst den Hosenbruch, als lange, senkrechte Linie. Alles andere kommt rechtwinklig dazu: die Taille, die Hüfte, der Schritt, das Knie und der Saum. Den Schritt legst du einen Zentimeter tiefer als gemessen, damit die Hose beim Sitzen Luft hat.', masse: ['Schrittlinie: Sitzhöhe + 1 cm', 'Knie: Mitte zwischen Schritt und Saum, 5 cm höher'], kniff: 'Der Hosenbruch ist deine wichtigste Linie. Er läuft immer genau im Fadenlauf.' },
