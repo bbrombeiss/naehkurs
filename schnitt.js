@@ -59,8 +59,8 @@ const Schnitt = (function () {
     };
     const teil = (p, tief, mitte) => ({ p, taille: gerade(p.mitteO, p.seiteO, 8), seite: seite(p), saum: gerade(p.sauA, p.sauI, 4), innen: innen(p, tief), mitte });
     const vorn = teil(v, 0.75, kette(gerade(v.mitteO, v.mitteH, 6), bogen(v.mitteH, v.ecke, v.spitze, 3, innen(v, 0.75))));
-    // Die hintere Spitze so weit senken, dass die Innenbeinnaht bis zum Knie 5 mm kürzer wird. Das holt man beim Dressieren heraus.
-    const zielI = laenge(vorn.innen.slice(0, 21)) - 0.5;
+    // Die hintere Spitze so weit senken, dass die Innenbeinnaht bis zum Knie 8 mm kürzer wird. Das holt man beim Dressieren heraus.
+    const zielI = laenge(vorn.innen.slice(0, 21)) - 0.8;
     for (let i = 0; i < 12; i++) h.spitze[1] += laenge(innen(h, 1.4).slice(0, 21)) - zielI;
     const hinten = teil(h, 1.4, kette(gerade(h.mitteO, h.mitteK, 6), bogen(h.mitteK, h.ecke, h.spitze, 4.5, innen(h, 1.4))));
     // Umriss im Uhrzeigersinn: Taille, Seite, Saum, Innenbein (aufwärts), Mitte (aufwärts)
@@ -75,7 +75,7 @@ const Schnitt = (function () {
     const bisKnie = (t) => laenge(t.innen.slice(0, 21));
     return {
       m, f, A, sp, xb, yH, yS, yK, yL, knie, saum, abnV, abnH, vorn, hinten, tiefer: h.spitze[1] - yS,
-      werte: { schrittnaht: laenge(vorn.mitte) + laenge(hinten.mitte), innenV: bisKnie(vorn), innenH: bisKnie(hinten), seiteV: laenge(vorn.seite), seiteH: laenge(hinten.seite), hueftweite: 2 * (H / 4 + 0.5 + H / 4 + 1.5), bundweite: T + 1 },
+      werte: { schrittnaht: laenge(vorn.mitte) + laenge(hinten.mitte), innenV: bisKnie(vorn), innenH: bisKnie(hinten), seiteV: laenge(vorn.seite), seiteH: laenge(hinten.seite), hueftweite: 2 * (H / 4 + 0.5 + H / 4 + 1.5), bundweite: T } /* die Hose ist oben 1 cm weiter und wird eingehalten */,
     };
   }
 

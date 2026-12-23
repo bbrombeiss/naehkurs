@@ -70,7 +70,7 @@ const SZENEN = (function () {
     b.flaeche(h.umriss, '#E9D3C6', 0.85); b.bleistift([...h.umriss, h.umriss[0]], 1, { w: 2 }); b.flaeche(f(v.umriss), '#CFDDD7', 0.85); b.bleistift(f([...v.umriss, v.umriss[0]]), 1, { w: 2 });
     b.wort('Hinten', 4, 12); b.wort('Vorn', ...f([[2, 12]])[0]);
     const kurve = [...m.slice(6), ...[...h.mitte].reverse().slice(1, -6)]; b.linie(kurve, { n: P(6, 8.4), f: '#C2410C', w: 4 }); b.ring(hs[0], hs[1], 20, P(8.2, 8.8) * (1 - P(9.6, 10.2))); b.wort('ohne Ecke', hs[0], hs[1] + 9, { a: P(8.2, 8.8) * (1 - P(9.6, 10.2)) });
-    b.linie(h.innen.slice(0, 21), { n: P(11, 12), f: '#C2410C', w: 4 }); b.wort('hinten 5 mm kürzer', h.innen[13][0] + 13, h.innen[13][1], { a: P(11.8, 12.3), zu: h.innen[13] });
+    b.linie(h.innen.slice(0, 21), { n: P(11, 12), f: '#C2410C', w: 4 }); b.wort('hinten 8 mm kürzer', h.innen[13][0] + 13, h.innen[13][1], { a: P(11.8, 12.3), zu: h.innen[13] });
   }, true);
 
   // ---------- 2 Passform ----------
@@ -119,13 +119,17 @@ const SZENEN = (function () {
     b.stoff(eck(0, 0, 100, 80), 'ober', { h: 0.8 }); b.flaeche(eck(0, 0, 100, 1.4), '#fff', 0.35); b.flaeche(eck(0, 78.6, 100, 1.4), '#fff', 0.35); if (i > 0) b.flaeche(eck(0, 1.4, 100, 13 + (i - 1) * 26 + 12), '#fff', 0.07);
     b.wort('Webkante', 50, -2.4, { a: P(0.2, 0.8) }); if (n < 1) b.eisen(x, y, i % 2 ? Math.PI : 0, { k: 11 }); b.wort('flach auskühlen lassen', 50, 40, { a: P(10.4, 11) });
   });
-  s('auflegen', null, 17, (b, P, t, { R }) => {
-    // Hinterhose liegt andersherum, so dicht, wie es die Zugaben erlauben. Reicht die Breite nicht, rutscht sie nach unten.
+  // Beide Teile auf doppelt liegendem Stoff von 1,50 m Breite. Die Hinterhose liegt andersherum, so dicht, wie es die Zugaben erlauben.
+  // Reicht die Breite nicht, rutscht sie nach unten. F ist die nötige Stofflänge für die Beine.
+  function auflage(R) {
     const vz0 = spiegel(zugV(R)).map((q) => [q[0], q[1] + 6]), breite = (p, y, w) => { let x = w > 0 ? -1e9 : 1e9; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; if ((q[1] - y) * (r[1] - y) <= 0 && q[1] !== r[1]) { const e = q[0] + (r[0] - q[0]) * (y - q[1]) / (r[1] - q[1]); x = w > 0 ? Math.max(x, e) : Math.min(x, e); } }); return x; };
-    const mx = 1.5 - Math.min(...vz0.map((q) => q[0])); let re, hz0, yT, tief = -2;
+    const mx = 1.5 - Math.min(...vz0.map((q) => q[0])), W = 75; let re, hz0, yT, tief = -2;
     const hb = zugH(R), hx = Math.max(...hb.map((q) => q[0])), hl = Math.min(...hb.map((q) => q[0]));
-    do { tief += 2; yT = R.yL + 5 + tief; hz0 = hb.map((q) => [q[0], yT - q[1] + 6]); re = 1 - hl; for (let y = 3; y < R.yL + 12; y += 1.5) { const l = breite(vz0, y, 1), r = breite(hz0, y, -1); if (l > -1e8 && r < 1e8) re = Math.max(re, mx + l - r + 0.6); } } while (re + hx + 0.6 > 75 && tief < R.yL + 8);
-    const W = 75; re = W - hx - 0.6; const vz = verschoben(vz0, mx), hz = verschoben(hz0, re), v = verschoben(spiegel(R.vorn.umriss), mx, 6), h = R.hinten.umriss.map((q) => [q[0] + re, yT - q[1] + 6]), F = R.yL + 15 + tief; b.sicht(-9, -4, W + 18, F + 14); b.tisch();
+    do { tief += 2; yT = R.yL + 5 + tief; hz0 = hb.map((q) => [q[0], yT - q[1] + 6]); re = 1 - hl; for (let y = 3; y < R.yL + 12; y += 1.5) { const l = breite(vz0, y, 1), r = breite(hz0, y, -1); if (l > -1e8 && r < 1e8) re = Math.max(re, mx + l - r + 0.6); } } while (re + hx + 0.6 > W && tief < R.yL + 8);
+    return { vz0, hz0, mx, yT, tief, W, re: W - hx - 0.6, F: R.yL + 15 + tief };
+  }
+  s('auflegen', null, 17, (b, P, t, { R }) => {
+    const { vz0, hz0, mx, yT, tief, W, re, F } = auflage(R), vz = verschoben(vz0, mx), hz = verschoben(hz0, re), v = verschoben(spiegel(R.vorn.umriss), mx, 6), h = R.hinten.umriss.map((q) => [q[0] + re, yT - q[1] + 6]); b.sicht(-9, -4, W + 18, F + 14); b.tisch();
     const rest = 1 - P(14, 15.2); b.stoff(eck(0, 0, W, F), 'links', { h: 0.9, a: rest }); b.flaeche(eck(0, 0, 1.4, F), '#fff', 0.4 * rest); b.wort('Webkanten', -3, F - 8, { a: P(0.3, 0.8) * rest, an: 'rechts' }); b.wort('Bruch', W + 3, F - 8, { a: P(0.3, 0.8) * rest, an: 'links' });
     for (const [z, a, i] of [[v, vz, 0], [h, hz, 1]]) {
       const g = P(1 + i * 0.8, 1.8 + i * 0.8); if (g <= 0) continue; const x = i ? re : mx; if (t > 13.8) b.stoff(a, 'links', { h: 1.6 }); b.mit({ a: g, y: (1 - g) * -8 }, () => b.stoff(z, 'papier', { h: 0.7 })); b.bleistift([[x, i ? tief + 18 : 12], [x, i ? tief + Math.min(108, R.yL) : Math.min(104, R.yL)]], g, { w: 1.8 }); b.wort(i ? 'Hinten' : 'Vorn', x, i ? 58 + tief : 58, { a: g });
@@ -175,6 +179,6 @@ const SZENEN = (function () {
     const links = [[0, 0], [0, R.yL], ...v.saum.filter((q) => q[0] < 0), ...[...v.innen].reverse(), ...[...v.mitte].reverse().slice(1)]; b.stoff(links, 'links', { h: 1 }); b.klappe(rr, [0, 0], [0, R.yL], k, 'links', 'ober'); const n = P(4.4, 9.6), y = mix(R.yL - 5, 12, n);
     if (n > 0) b.linie([[0, R.yL], [0, y]], { f: '#FFFFFF', w: 3, a: 0.8 }); if (n > 0 && n < 1) b.eisen(-5.5, y, -Math.PI / 2, { k: 7.5 }); b.wort('Bruch im Fadenlauf', 14, 60, { zu: [0, 56], a: P(3, 3.6) }); b.wort('endet am Abnäher', 15, 10, { zu: [0, 10], a: P(9.8, 10.4) });
   });
-  S._ = { zugV, zugH, kappe, abn, cm, hose, neben, fahrt, gefaltet, drehe, spiegel };
+  S._ = { auflage, zugV, zugH, kappe, abn, cm, hose, neben, fahrt, gefaltet, drehe, spiegel };
   return S;
 })();
