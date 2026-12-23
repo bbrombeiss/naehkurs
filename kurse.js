@@ -1,6 +1,6 @@
 // Verzeichnis aller Kurse. Ein neues Kleidungsstück braucht nur einen Eintrag hier und seine eigenen Dateien.
 // Wie das geht, steht in NEUER-KURS.md.
-const STAND = 8; // bei jeder Veröffentlichung um eins erhöhen, auch in sw.js
+const STAND = 9; // bei jeder Veröffentlichung um eins erhöhen, auch in sw.js
 const KURSE = {}; // füllt jede Kursdatei selbst: KURSE.hose = { ... }
 // Übernimmt einen Schritt aus der Stoffhose samt Aufnahme: Lektion und Schritt ab 1. Neu sein darf nur, was nicht vorgelesen wird, etwa masse.
 const WIE = (l, s, neu = {}) => ({ ...KURSE.hose.lektionen[l - 1].schritte[s - 1], ton: `stimme/${l}`, ...neu });
