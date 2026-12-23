@@ -6,7 +6,7 @@ const Klang = (function () {
   window.STIMME = window.STIMME || {};
   let ordner = KURSLISTE[0].stimme;
   // Eine Lektion hat eine eigene Datei, geladen wird erst bei Bedarf. Ein ganzer Pfad zeigt auf die Aufnahme eines anderen Kurses.
-  const lade = (n, nr = typeof n === 'string' ? n : ordner + n) => (geladen[nr] = geladen[nr] || new Promise((gut) => { const s = document.createElement('script'); s.src = `${nr}.js?v=${STAND}`; s.onload = gut; s.onerror = () => { delete geladen[nr]; s.remove(); gut(); }; document.head.append(s); }));
+  const lade = (n, nr = typeof n === 'string' ? n : ordner + n) => n === null ? Promise.resolve() : (geladen[nr] = geladen[nr] || new Promise((gut) => { const s = document.createElement('script'); s.src = `${nr}.js?v=${STAND}`; s.onload = gut; s.onerror = () => { delete geladen[nr]; s.remove(); gut(); }; document.head.append(s); }));
   function start() {
     // Als Medienwiedergabe anmelden, sonst bleibt die Stimme bei stumm geschaltetem iPhone aus
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* ältere Geräte */ }

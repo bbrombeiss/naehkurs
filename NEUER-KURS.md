@@ -25,6 +25,8 @@ Die App ist ein Gerüst für beliebig viele Kurse. Bisher gibt es vier Hosen: kl
 
 ## Neue Hosenvarianten
 
-Beinform, Leibhöhe, Bund und Länge stehen oben in `schnitt.js` als Listen (`FORMEN`, `LEIB`, `BUND`, `LAENGE`). Ein neuer Eintrag in `FORMEN` erscheint von selbst auf der Schnittseite, in der Anprobe und im PDF. Leibhöhe, Bund, Länge und Anprobe gibt es bisher nur für das Modell `stoff`. Die Animationen im Kurs zeigen immer die Grundform mit geradem Bund in der Taille.
+Beinform, Leibhöhe, Bund und Länge stehen oben in `schnitt.js` als Listen (`FORMEN`, `LEIB`, `BUND`, `LAENGE`). Ein neuer Eintrag in `FORMEN` erscheint von selbst auf der Schnittseite, in der Anprobe und im PDF. Leibhöhe, Bund, Länge und Anprobe gibt es bisher nur für das Modell `stoff`. In `FORMEN` ist `luft` die Weite, die das Knie mindestens mehr hat als das Bein. Reicht der Schnitt in großen Größen nicht, gibt er am Knie und am Saum zu.
+
+Die Animationen im Kurs zeigen die Grundform mit geradem Bund in der Taille. Den Formbund zeigt die Zusatzlektion in `szenen-formbund.js`, gezeichnet aus dem Schnitt mit den eingegebenen Maßen. Eine Lektion mit `extra: true` steht immer am Ende, zählt nicht zum Fortschritt und braucht keine Aufnahme. Lektionen ohne Aufnahme (Nummer fehlt in `aufnahmen`) laufen stumm.
 
 Fortschritt, Notizen, Materialliste und Stofffarbe speichert die App für jeden Kurs getrennt. Körpermaße und Figuranpassung gelten für alle.

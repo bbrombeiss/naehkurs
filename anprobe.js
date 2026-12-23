@@ -1,7 +1,7 @@
 // Digitale Anprobe (Prototyp): Die berechneten Schnittteile werden um eine Puppe gelegt, vernäht und als Stoff berechnet.
 // Gerechnet wird nur eine Hälfte (x >= 0), die andere ist gespiegelt.
 // Welt in cm: x zur Seite, y nach unten ab Taille, z nach vorn. Kräfte in Gramm (gf), Stoffwerte wie im Prüflabor.
-const Anprobe = (function () {
+const bauAnprobe = function (Schnitt) {
   'use strict';
   const klemm = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, n) => a + (b - a) * n, sanft = (x) => { x = klemm(x); return x * x * (3 - 2 * x); };
   const G = 981;
@@ -25,7 +25,7 @@ const Anprobe = (function () {
   // ---------- Puppe ----------
   // figur.gesaess: -1 flach, 0 normal, 1 stark; figur.bauch: 0 normal bis 1 stark. Taille und Hüfte bleiben dabei gleich.
   // figur.schenkel, figur.knie, figur.wade: Umfänge eines Beins in cm; ohne Angabe aus der Hüfte geschätzt
-  const beinMass = (H) => ({ schenkel: 58 + 0.58 * (H - 102), knie: 38 + 0.24 * (H - 102), wade: 36.5 + 0.24 * (H - 102) }); // wie in Größentabellen: Knie und Wade wachsen viel langsamer als die Hüfte
+  const beinMass = Schnitt.beinMass;
   function koerper(m, figur = {}, kor = { huefte: 1, schenkel: 1, knie: 1, wade: 1 }, lauf = 0) {
     const T = m.taille, H = m.huefte, HZ = H * kor.huefte, yH = m.hueftTiefe, yc = m.sitz - 0.6, yF = m.laenge + 6, po = figur.gesaess || 0, bu = figur.bauch || 0, G0 = beinMass(H), ziel = { schenkel: figur.schenkel || G0.schenkel, knie: figur.knie || G0.knie, wade: figur.wade || G0.wade }, e = H / 102, OBEN = -17;
     const yK = yc + (yF - yc) * 0.46, yM = mix(yc, yK, 0.5), yW = mix(yK, yF, 0.28), yA = yF - 10, k = (p) => kurve(p.map(([y, w]) => [y, w * e]));
@@ -53,7 +53,7 @@ const Anprobe = (function () {
         const u = klemm((y - yH) / (yc - yH)), f = Math.sqrt(Math.max(0.0016, 1 - Math.pow(u, 3))), c = (z > -1 ? q.v + 1 : q.h - 1) * f, a = q.a * mix(f, 1, 0.35), p = 2.2;
         d = (Math.pow(Math.pow(ax / a, p) + Math.pow(Math.abs(z + 1) / c, p), 1 / p) - 1) * Math.min(a, c) + Math.max(0, y - yc) * 1.5; }
       if (y > yH - 4) { const bn = (dx) => { const u = dx / l.a, w = (z - l.z) / l.b; return (Math.sqrt(u * u + w * w) - 1) * Math.min(l.a, l.b); }, tief = Math.max(0, yH - y) * 0.5; d = smin(d, smin(bn(ax - l.x), bn(-ax - l.x), Math.max(0.05, 2 * (1 - sanft((y - yc + 3) / 3)))) + tief, y < yc + 4 ? 1.6 : 0.05); }
-      if (y > yF - 16) d = smin(d, Math.max(ell(ax - l.x - 0.5, y - (yF + 1), z - 5 * e, 3.8 * e, 4.4, 11.6 * e), y - yF), 3);
+      if (y > yF - 16) d = smin(d, Math.max(ell(ax - l.x - 0.5, y - (yF - 1.4), z - 4.6 * e, 4 * e, 3.2, 11.2 * e), y - yF), 3);
       return -smin(-d, y - OBEN, 1.6);
     };
     // Umfang auf Höhe y, gemessen wie mit dem Maßband (über die Einbuchtungen hinweg)
@@ -67,11 +67,13 @@ const Anprobe = (function () {
     st.sort((a, b) => a[0] - b[0]); const mass = st.filter((s, i) => !i || s[0] - st[i - 1][0] > 0.3), sk = kurve(mass), form = (x, y, z) => { const s = sk(y); return roh(x / s, y, z / s) * s; };
     // Abstandsfeld im 1-cm-Raster
     const X0 = -2, NX = Math.ceil(26 * Math.max(1, e)) + 3, Y0 = OBEN - 2, NY = Math.ceil(yF + 2 - Y0) + 1, Z0 = -Math.ceil(24 * Math.max(1, e)), NZ = Math.ceil(46 * Math.max(1, e)) + 1, F = new Float32Array(NX * NY * NZ), I = (i, j, k) => (j * NZ + k) * NX + i;
-    for (let j = 0; j < NY; j++) for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) F[I(i, j, k)] = form(X0 + i, Y0 + j, Z0 + k);
+    // Zum Nachmessen reichen die Schichten rund um Hüfte, Oberschenkel, Knie und Wade. Den Rest erst, wenn die Maße stimmen.
+    const ja = Math.round(yH - 7 - Y0), jb = Math.round(yc + 9 - Y0), stellen = [yH, yc + 4, yK, yW].map((y) => Math.floor(y - Y0)), da = new Uint8Array(NY), fuelle = (will) => { for (let j = 0; j < NY; j++) if (!da[j] && will(j)) { da[j] = 1; for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) F[I(i, j, k)] = form(X0 + i, Y0 + j, Z0 + k); } };
+    fuelle((j) => (j >= ja - 1 && j <= jb + 1) || stellen.some((q) => j >= q - 1 && j <= q + 2));
     // Übergang vom Rumpf zu den Beinen in der Höhe glätten
-    const ja = Math.round(yH - 7 - Y0), jb = Math.round(yc + 9 - Y0), s1 = NX * NZ, zeile = new Float32Array(NY); for (let q = 0; q < s1; q++) for (let lauf = 0; lauf < 7; lauf++) { for (let j = ja; j <= jb; j++) zeile[j] = F[(j - 1) * s1 + q] * 0.25 + F[j * s1 + q] * 0.5 + F[(j + 1) * s1 + q] * 0.25; for (let j = ja; j <= jb; j++) F[j * s1 + q] = zeile[j]; }
+    const s1 = NX * NZ, zeile = new Float32Array(NY); for (let q = 0; q < s1; q++) for (let lauf = 0; lauf < 7; lauf++) { for (let j = ja; j <= jb; j++) zeile[j] = F[(j - 1) * s1 + q] * 0.25 + F[j * s1 + q] * 0.5 + F[(j + 1) * s1 + q] * 0.25; for (let j = ja; j <= jb; j++) F[j * s1 + q] = zeile[j]; }
     const D = new Float32Array(F.length); // auf echten Abstand normieren
-    for (let j = 0; j < NY; j++) for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) { const g = (a, b, s) => (F[b] - F[a]) / s, i0 = Math.max(0, i - 1), i1 = Math.min(NX - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(NY - 1, j + 1), k0 = Math.max(0, k - 1), k1 = Math.min(NZ - 1, k + 1), l = Math.hypot(g(I(i0, j, k), I(i1, j, k), i1 - i0), g(I(i, j0, k), I(i, j1, k), j1 - j0), g(I(i, j, k0), I(i, j, k1), k1 - k0)); D[I(i, j, k)] = F[I(i, j, k)] / klemm(l, 0.5, 3); }
+    const normiere = (will) => { for (let j = 0; j < NY; j++) if (will(j)) for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) { const g = (a, b, s) => (F[b] - F[a]) / s, i0 = Math.max(0, i - 1), i1 = Math.min(NX - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(NY - 1, j + 1), k0 = Math.max(0, k - 1), k1 = Math.min(NZ - 1, k + 1), l = Math.hypot(g(I(i0, j, k), I(i1, j, k), i1 - i0), g(I(i, j0, k), I(i, j1, k), j1 - j0), g(I(i, j, k0), I(i, j, k1), k1 - k0)); D[I(i, j, k)] = F[I(i, j, k)] / klemm(l, 0.5, 3); } }; normiere((j) => stellen.some((q) => j === q || j === q + 1));
     const aus = new Float64Array(4); // d, gx, gy, gz
     const feld = (x, y, z) => {
       const a = klemm(x - X0, 0, NX - 1.001), b = klemm(y - Y0, 0, NY - 1.001), c = klemm(z - Z0, 0, NZ - 1.001), i = a | 0, j = b | 0, k = c | 0, u = a - i, v = b - j, w = c - k, o = (j * NZ + k) * NX + i, zy = NZ * NX;
@@ -84,7 +86,7 @@ const Anprobe = (function () {
     const umfang = (y) => messe((x, h, z) => feld(Math.abs(x), h, z)[0], y); // Ein Bein messen, wie mit dem Maßband rundherum
     const beinUmfang = (y) => { const { x: cx, z: cz } = bein(y), p = []; for (let i = 0; i < 48; i++) { const w = i / 48 * 2 * Math.PI, c = Math.cos(w), s = Math.sin(w); let a = 0, b = 30; for (let k = 0; k < 20; k++) { const q = (a + b) / 2; if (cx + c * q > 0 && feld(cx + c * q, y, cz + s * q)[0] < 0) a = q; else b = q; } p.push([c * a, s * a]); } return p.reduce((s, q, i) => { const n = p[(i + 1) % 48]; return s + Math.hypot(q[0] - n[0], q[1] - n[1]); }, 0); };
     const ist = { huefte: umfang(yH), schenkel: beinUmfang(yc + 4), knie: beinUmfang(yK), wade: beinUmfang(yW) };
-    if (lauf < 4) { const z = { huefte: H, ...ziel }, neu = {}; let ab = 0; for (const k in ist) { const f = z[k] / ist[k]; ab = Math.max(ab, Math.abs(f - 1)); neu[k] = kor[k] * f; } if (ab > 0.004) return koerper(m, figur, neu, lauf + 1); } // nachmessen und nachstellen, bis die Maße stimmen
+    if (lauf < 4) { const z = { huefte: H, ...ziel }, neu = {}; let ab = 0; for (const k in ist) { const f = z[k] / ist[k]; ab = Math.max(ab, Math.abs(f - 1)); neu[k] = kor[k] * f; } if (ab > 0.004) return koerper(m, figur, neu, lauf + 1); } fuelle(() => true); normiere(() => true); // nachmessen und nachstellen, bis die Maße stimmen
     return { m, figur, feld, bauch: bu, yW, bx, bz, yc, yF, yK, yH, oben: OBEN, umfang, ist, ziel, gitter: { D, NX, NY, NZ, X0, Y0, Z0, I } };
   }
 
@@ -100,11 +102,17 @@ const Anprobe = (function () {
     for (let j = 1; j < NY - 1; j++) for (let k = 1; k < NZ - 1; k++) for (let i = 1; i < NX - 1; i++) {
       const o = D[I(i, j, k)] < 0;
       if (o !== D[I(i + 1, j, k)] < 0) flaeche(nr[I(i, j - 1, k - 1)], nr[I(i, j, k - 1)], nr[I(i, j, k)], nr[I(i, j - 1, k)], o);
-      if (o !== D[I(i, j + 1, k)] < 0) flaeche(nr[I(i - 1, j, k - 1)], nr[I(i - 1, j, k)], nr[I(i, j, k)], nr[I(i, j, k - 1)], !o);
+      if (o !== D[I(i, j + 1, k)] < 0) flaeche(nr[I(i - 1, j, k - 1)], nr[I(i - 1, j, k)], nr[I(i, j, k)], nr[I(i, j, k - 1)], o);
       if (o !== D[I(i, j, k + 1)] < 0) flaeche(nr[I(i - 1, j - 1, k)], nr[I(i, j - 1, k)], nr[I(i, j, k)], nr[I(i - 1, j, k)], o);
     }
-    const pos = new Float32Array(p), nor = new Float32Array(p.length);
-    for (let i = 0; i < pos.length; i += 3) { const f = K.feld(pos[i], pos[i + 1], pos[i + 2]); pos[i] -= f[1] * 0.6; pos[i + 1] -= f[2] * 0.6; pos[i + 2] -= f[3] * 0.6; nor[i] = f[1]; nor[i + 1] = f[2]; nor[i + 2] = f[3]; }
+    // Die Zehen sind feiner als das Raster: Füße glätten, die Mittelebene und der Rest der Puppe bleiben
+    const nb = new Map(); for (let i = 0; i < ix.length; i += 3) for (let e = 0; e < 3; e++) { const a = ix[i + e], b = ix[i + (e + 1) % 3]; for (const [u, v] of [[a, b], [b, a]]) if (p[u * 3 + 1] > K.yF - 7) { if (!nb.has(u)) nb.set(u, new Set()); nb.get(u).add(v); } }
+    for (let i = 1; i < p.length; i += 3) p[i] = Math.min(p[i], K.yF); // Fußsohle steht flach auf
+    for (let l = 0.6, z = 0; z < 16; z++, l = z % 2 ? -0.55 : 0.6) { const neu = []; for (const [i, q] of nb) for (let c = 0; c < 3; c++) { let m = 0; for (const j of q) m += p[j * 3 + c]; neu.push(p[i * 3 + c] + l * (m / q.size - p[i * 3 + c])); } let k = 0; for (const i of nb.keys()) for (let c = 0; c < 3; c++) p[i * 3 + c] = neu[k++]; }
+    const pos = new Float32Array(p), nor = new Float32Array(p.length), fn = new Float32Array(p.length);
+    for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], wx = p[c] - p[a], wy = p[c + 1] - p[a + 1], wz = p[c + 2] - p[a + 2]; for (const o of [a, b, c]) { fn[o] += uy * wz - uz * wy; fn[o + 1] += uz * wx - ux * wz; fn[o + 2] += ux * wy - uy * wx; } }
+    let seite = 0; for (let i = 0; i < p.length; i += 3) { const f = K.feld(p[i], p[i + 1], p[i + 2]); seite += fn[i] * f[1] + fn[i + 1] * f[2] + fn[i + 2] * f[3]; } const aussen = Math.sign(seite) || 1;
+    for (let i = 0; i < pos.length; i += 3) { const f = K.feld(pos[i], pos[i + 1], pos[i + 2]); if (nb.has(i / 3) && pos[i] > 0.3) { const l = Math.hypot(fn[i], fn[i + 1], fn[i + 2]) || 1, v = aussen; for (let c = 0; c < 3; c++) f[c + 1] = v * fn[i + c] / l; } pos[i] -= f[1] * 0.6; pos[i + 1] -= f[2] * 0.6; pos[i + 2] -= f[3] * 0.6; nor[i] = f[1]; nor[i + 1] = f[2]; nor[i + 2] = f[3]; }
     // Dreiecke hinter der Mittelebene weglassen
     const ok = []; for (let i = 0; i < ix.length; i += 3) if (Math.max(pos[ix[i] * 3], pos[ix[i + 1] * 3], pos[ix[i + 2] * 3]) > 0) ok.push(ix[i], ix[i + 1], ix[i + 2]);
     for (let i = 0; i < pos.length; i += 3) if (pos[i] < 0) pos[i] = 0;
@@ -273,6 +281,9 @@ const Anprobe = (function () {
     return { messen, K, N, S, x, v, n, nt, nb, nor, zug, lauf, schritt, normalen, tempo, zugPunkt, flach, rTeil, rId, rUv, rDr: Uint32Array.from(rDr), get zeit() { return zeit; }, set daempf(d) { daempf = d; } };
   }
 
-  return { STOFFE, koerper, beinMass, haut, netz, anzug, klemm, mix, sanft };
-})();
+  // Vergleichshose: Schnitt ohne Anpassung auf normaler Figur, fertig gerechnet
+  const vergleich = (mass, h, art) => { const Z = anzug(koerper(mass, {}), netz(Schnitt.rechne(mass), h), art); return Z; };
+  return { vergleich, STOFFE, koerper, beinMass, haut, netz, anzug, klemm, mix, sanft };
+};
+const Anprobe = bauAnprobe(Schnitt);
 if (typeof module !== 'undefined') module.exports = Anprobe;
