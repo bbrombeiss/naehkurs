@@ -18,6 +18,7 @@
   const blick = (b, p, rand = 3, unten = 0) => { const x = p.map((q) => q[0]), y = p.map((q) => q[1]), a = Math.min(...x) - rand, c = Math.min(...y) - rand; b.sicht(a, c, Math.max(...x) - a + rand, Math.max(...y) - c + rand + unten); b.tisch(); };
   // Bügeleisen entlang einer Kurve
   const buegel = (b, p, n, k = 3.6) => { if (laeuft(n)) { const o = ort(p, n); b.eisen(o.x, o.y, o.w, { k }); } };
+  Object.assign(S._, { streif, blick, buegel, da, laeuft });
   const beine = (b, f, tief = 13) => { b.stoff(streif(f.u, 0, -tief), 'ober', { h: 0.8 }); const n = laenge(f.v.unten) / (laenge(f.v.unten) + laenge(f.h.unten)), o = ort(f.u, n); b.linie([[o.x, o.y], [o.x + Math.sin(-o.w) * tief, o.y + Math.cos(o.w) * tief]], { f: dunkel, w: 2 }); return n; };
 
   // 1 Woher die Rundung kommt: Streifen aus der Hinterhose, Abnäher zugelegt
@@ -39,8 +40,9 @@
   // 2 Einlage und Seitennähte
   s('formbund2', 16, (b, P, t, { R }) => {
     const f = form(R), [a, c] = f.seite; blick(b, [...f.v.oben, ...f.h.oben, ...f.u], 5, 4); const weg = 1 - P(4.4, 5.4), k = mix(1, -1, P(4.4, 6)) * (1 - P(8.6, 10.4)) + P(8.6, 10.4), e1 = P(0.8, 1.6), e2 = P(2.4, 3.2);
-    b.stoff(f.v.flaeche, 'links', { h: 0.9 }); b.mit({ a: e1 }, () => b.stoff(f.v.flaeche, 'einlage', { h: 0.1 }));
-    b.mit({ x: 5 * weg, y: -1 * weg }, () => { const p = klappe(f.h.flaeche, a, c, k); b.stoff(p, k > 0 ? 'links' : 'ober', { h: 1 + 2 * (1 - Math.abs(k)) }); if (k > 0) b.mit({ a: e2 }, () => b.stoff(p, 'einlage', { h: 0.1 })); });
+    // Die linke Seite liegt oben. Das vordere Teil klappt unter das hintere, so liegen die rechten Seiten aufeinander.
+    { const p = klappe(f.v.flaeche, a, c, k); b.stoff(p, k > 0 ? 'links' : 'ober', { h: 1 + 2 * (1 - Math.abs(k)) }); if (k > 0) b.mit({ a: e1 }, () => b.stoff(p, 'einlage', { h: 0.1 })); }
+    b.mit({ x: 5 * weg, y: -1 * weg }, () => { b.stoff(f.h.flaeche, 'links', { h: 0.9 }); b.mit({ a: e2 }, () => b.stoff(f.h.flaeche, 'einlage', { h: 0.1 })); });
     const mv = ort(f.v.unten, 0.5), mh = ort(f.h.unten, 0.5); if (t > 0.8 && t < 2.3) b.eisen(mv.x, mv.y - 2, 0, { k: 3.4 }); if (t > 2.4 && t < 3.9) b.eisen(mh.x + 5, mh.y - 3, 0, { k: 3.4 }); b.wort('Einlage ohne Nahtzugabe', mv.x + 6, mv.y + 5, { a: da(P, 0.8, 4) });
     b.naht([a, c], P(6.4, 8.2), { f: '#7A4A1E' }); b.wort('rechts auf rechts', a[0] - 8, a[1] + 11, { a: da(P, 6, 8.4) }); if (k > 0.95 && t > 10) { b.linie([a, c], { f: dunkel, w: 2 }); if (t < 12.4) b.eisen(mix(a[0], c[0], 0.5), mix(a[1], c[1], P(10.6, 12.2)), Math.PI / 2, { k: 3 }); }
     const hm = f.h.oben[f.h.oben.length - 1], vm = f.v.oben[0]; b.wort('vordere Mitte', vm[0] + 5, vm[1] - 3, { a: P(12.6, 13.2), zu: [f.u[0][0], f.u[0][1] - 1.5] }); b.wort('hintere Mitte\nbleibt offen', hm[0] - 6, hm[1] + 11, { a: P(13, 13.6), zu: [hm[0] + 0.6, hm[1] + 2] });

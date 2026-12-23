@@ -29,6 +29,10 @@ Die App ist ein Gerüst für beliebig viele Kurse. Bisher gibt es vier Hosen: kl
 
 Beinform, Leibhöhe, Bund und Länge stehen oben in `schnitt.js` als Listen (`FORMEN`, `LEIB`, `BUND`, `LAENGE`). Ein neuer Eintrag in `FORMEN` erscheint von selbst auf der Schnittseite, in der Anprobe und im PDF. Diese Listen gelten nur für das Modell `stoff`. Die Jeans hat eigene Listen in `JEANS` (`jform`, `jleib`, `jbund`, `jlang`, `dehnung`), damit sich beide Hosen nicht gegenseitig verstellen. Die Anprobe gibt es bisher nur für `stoff`. In `FORMEN` ist `luft` die Weite, die das Knie mindestens mehr hat als das Bein. Reicht der Schnitt in großen Größen nicht, gibt er am Knie und am Saum zu.
 
-Die Animationen im Kurs zeigen die Grundform mit geradem Bund in der Taille. Den Formbund zeigt die Zusatzlektion in `szenen-formbund.js`, gezeichnet aus dem Schnitt mit den eingegebenen Maßen. Eine Lektion mit `extra: true` steht immer am Ende, zählt nicht zum Fortschritt und braucht keine Aufnahme. Lektionen ohne Aufnahme (Nummer fehlt in `aufnahmen`) laufen stumm.
+Die Animationen im Kurs zeigen die Grundform mit geradem Bund in der Taille. Den Formbund zeigen Zusatzlektionen, für die Stoffhose in `szenen-formbund.js`, für die Jeans in `szenen-jeansbund.js`, gezeichnet aus dem Schnitt mit den eingegebenen Maßen. Eine Lektion mit `extra: true` steht immer am Ende, zählt nicht zum Fortschritt und braucht keine Aufnahme. Lektionen ohne Aufnahme (Nummer fehlt in `aufnahmen`) laufen stumm.
 
 Fortschritt, Notizen, Materialliste und Stofffarbe speichert die App für jeden Kurs getrennt. Körpermaße und Figuranpassung gelten für alle.
+
+Die Texte, denen noch eine Aufnahme fehlt, stehen gesammelt in `SPRACHAUFNAHMEN.md`.
+
+**Anprobe:** Es gibt sie für `stoff` und `jeans`. Bei der Jeans ist der Sattel ein eigenes Stoffteil (`netz` in `anprobe.js`), Nähte, Taschen und Waschung malt `maleJeans` in `anprobe-bild.js`. Waschungen stehen in `inhalte.js` mit `jeans: true`, `wasch` gibt an, wie stark Oberschenkel und Knie aufgehellt sind.

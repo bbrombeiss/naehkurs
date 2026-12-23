@@ -16,5 +16,11 @@ const STOFFE = {
   tanne: { name: 'Tannengrün', ober: '#1F4D40', links: '#8FB0A4', faden: '#F2D08C' },
   kamel: { name: 'Kamel', ober: '#A9783F', links: '#DCC39F', faden: '#FFF3DC' },
   denim: { name: 'Jeansblau', ober: '#2E4A73', links: '#A7B7CC', faden: '#E8A13C' },
+  // Waschungen, nur für die Jeans. wasch: wie stark Oberschenkel und Knie aufgehellt sind
+  roh: { name: 'Roher Denim', ober: '#1D2B47', links: '#8E9DB5', faden: '#D9902F', jeans: true },
+  stein: { name: 'Mittelblau gewaschen', ober: '#4F7199', links: '#BCC9D8', faden: '#DDA048', jeans: true, wasch: 0.7 },
+  hell: { name: 'Hellblau gewaschen', ober: '#7D98B2', links: '#D5DFE8', faden: '#C47F2C', jeans: true, wasch: 0.8 },
+  schwarz: { name: 'Schwarz', ober: '#24272C', links: '#8C9199', faden: '#9BA1AA', jeans: true },
+  ecru: { name: 'Ecru', ober: '#DCD3C0', links: '#F1EBDC', faden: '#B08048', jeans: true },
   graphit: { name: 'Graphit', ober: '#3D4147', links: '#A0A5AC', faden: '#F3C78F' },
 };

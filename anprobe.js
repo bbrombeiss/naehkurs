@@ -10,6 +10,8 @@ const bauAnprobe = function (Schnitt) {
   const STOFFE = {
     wolle: { name: 'Wollstoff', gewicht: 0.026, biegung: 0.11, quer: 2200, laengs: 3200, schub: 60, reib: 0.3 },
     denim: { name: 'Denim', gewicht: 0.042, biegung: 0.55, quer: 5000, laengs: 7000, schub: 260, reib: 0.4 },
+    fest: { name: 'Fester Denim', gewicht: 0.042, biegung: 1.2, quer: 5000, laengs: 7000, schub: 260, reib: 0.3 }, // 400 g/m², steifer als leichter Hosendenim
+    stretch: { name: 'Stretchdenim', gewicht: 0.036, biegung: 0.8, quer: 1500, laengs: 6000, schub: 190, reib: 0.4, norm: 0.3 }, // darf quer bis etwa 5 % nachgeben, bevor er spannt
     viskose: { name: 'Viskose', gewicht: 0.019, biegung: 0.022, quer: 1500, laengs: 2200, schub: 25, reib: 0.22 },
   };
 
@@ -140,39 +142,52 @@ const bauAnprobe = function (Schnitt) {
   // R: berechneter Schnitt, h: Maschenweite in cm
   function netz(R, h) {
     const punkte = [], teile = [], xyz = []; let np = 0; const neu = () => np++; // np: Stoffpunkte nach dem Vernähen
-    const zahl = (p, min = 1) => Math.max(min, Math.round(Schnitt.laenge(p) / h));
+    const jeans = R.modell === 'jeans', zahl = (p, min = 1) => Math.max(min, Math.round(Schnitt.laenge(p) / h));
     const nSeite = zahl(R.vorn.seite), nI1 = zahl(R.vorn.innen.slice(0, 21)), nI2 = zahl(R.vorn.innen.slice(20)), folge = (n) => Array.from({ length: n }, neu);
     const naht = { seite: folge(nSeite + 1), innen: folge(nI1 + nI2 + 1) }, mitte0 = [], bundkante = [];
+    // Jeans: Der Sattel ist ein eigenes Teil zwischen Hinterhose und Bund. An der Seite reicht er bis zum Punkt nQ der Seitennaht.
+    const lS = jeans ? Schnitt.laenge(R.sattel.seite) : 0, nQ = jeans ? Math.max(1, Math.round(lS / h)) : 0, nR = nSeite - nQ, sattelnaht = [];
+    const seitlich = (name) => { const p = R[name].seite; if (!jeans) return teilung(p, nSeite); if (name === 'hinten') return teilung(p, nR); return [...teilung(Schnitt.kuerze(p, lS), nQ), ...teilung(Schnitt.ab(p, lS), nR).slice(1)]; };
     for (const name of ['vorn', 'hinten']) {
       const T = R[name], rand = [], id = [], falte = [];
       const dazu = (pp, ids, ohneErsten = true) => { for (let i = ohneErsten ? 1 : 0; i < pp.length; i++) { rand.push(pp[i]); id.push(ids[i]); } };
       // Taille mit offenen Abnähern: Mitte -> Seite
       let von = T.p.mitteO; const anfang = neu(); rand.push(von); id.push(anfang); mitte0.push(anfang); const kante = [anfang]; let vId = anfang;
+      const oben = jeans ? T.taille : null, bisSeite = name === 'hinten' ? nQ : 0; // Taillen- und Sattelkante der Jeans sind leicht rund
       for (const a of T.abnaeher) { const q = a.q || [1, 0], r = a.r || [0, 1], li = [a.m[0] - q[0] * a.w / 2, a.m[1] - q[1] * a.w / 2], re = [a.m[0] + q[0] * a.w / 2, a.m[1] + q[1] * a.w / 2], sp = [a.m[0] + r[0] * a.l, a.m[1] + r[1] * a.l];
         const n = zahl([von, li]), g = teilung([von, li], n), gi = [vId, ...folge(n)]; dazu(g, gi); kante.push(...gi.slice(1)); const o = gi[n], k = zahl([li, sp]), ki = [o, ...folge(k)]; dazu(teilung([li, sp], k), ki); dazu(teilung([sp, re], k), [...ki].reverse()); von = re; vId = o; }
-      { const n = zahl([von, T.p.seiteO]), gi = [vId, ...folge(n - 1), naht.seite[0]]; dazu(teilung([von, T.p.seiteO], n), gi); kante.push(...gi.slice(1)); }
-      dazu(teilung(T.seite, nSeite), naht.seite);
+      { const li = oben || [von, T.p.seiteO], n = zahl(li), gi = [vId, ...folge(n - 1), naht.seite[bisSeite]]; dazu(teilung(li, n), gi); kante.push(...gi.slice(1)); }
+      dazu(seitlich(name), naht.seite.slice(bisSeite));
       const bruchX = (y) => (R.m.beine || 0) * klemm((y - R.yK) / (R.yL - R.yK)), s1 = [T.p.sauA, [bruchX(R.yL), R.yL]], s2 = [[bruchX(R.yL), R.yL], T.p.sauI], ns = zahl(s1), mId = neu(); dazu(teilung(s1, ns), [naht.seite[nSeite], ...folge(ns - 1), mId]); dazu(teilung(s2, ns), [mId, ...folge(ns - 1), naht.innen[nI1 + nI2]]);
       const inn = [...teilung(T.innen.slice(0, 21), nI1), ...teilung(T.innen.slice(20), nI2).slice(1)].reverse(); dazu(inn, [...naht.innen].reverse());
       const nm = zahl(T.mitte), mi = teilung([...T.mitte].reverse(), nm), mid = [naht.innen[0], ...folge(nm - 1), anfang]; dazu(mi.slice(0, -1), mid.slice(0, -1)); mitte0.push(...mid.slice(0, -1));
       // Innere Punkte: Bügelfalte als eigene Reihe, sonst Dreiecksraster
       const pt = [...rand], pid = [...id], nah = (q, d) => { for (const r of rand) if ((r[0] - q[0]) ** 2 + (r[1] - q[1]) ** 2 < d * d) return true; return false; };
-      const yB = name === 'vorn' ? (T.abnaeher.length ? T.abnaeher[0].l : 6) + 3 : R.yS + 2, nb = Math.round((R.yL - yB) / h); for (let i = 0; i < nb; i++) { const y = yB + (R.yL - yB) * i / nb, q = [bruchX(y), y]; pt.push(q); const k = neu(); pid.push(k); falte.push(k); } falte.push(mId);
+      const yB = name === 'vorn' ? (T.abnaeher.length ? T.abnaeher[0].l : jeans ? R.tieferJ + 3 : 6) + 3 : R.yS + 2, nb = Math.round((R.yL - yB) / h); for (let i = 0; i < nb; i++) { const y = yB + (R.yL - yB) * i / nb, q = [bruchX(y), y]; pt.push(q); const k = neu(); pid.push(k); falte.push(k); } falte.push(mId);
       const xs = rand.map((q) => q[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...rand.map((q) => q[1])), dy = h * Math.sqrt(3) / 2;
       for (let j = 0, y = y0 + dy / 2; y < R.yL; y += dy, j++) for (let x = x0 + (j % 2 ? h / 2 : 0); x < x1; x += h) { const q = [x, y]; if (y > yB - h * 0.6 && Math.abs(x - bruchX(y)) < h * 0.6) continue; if (drin(q, rand) && !nah(q, h * 0.66)) { pt.push(q); pid.push(neu()); } }
       const dr = delaunay(pt).filter(([a, b, c]) => { const s = [(pt[a][0] + pt[b][0] + pt[c][0]) / 3, (pt[a][1] + pt[b][1] + pt[c][1]) / 3], fl = Math.abs((pt[b][0] - pt[a][0]) * (pt[c][1] - pt[a][1]) - (pt[c][0] - pt[a][0]) * (pt[b][1] - pt[a][1])); return fl > 0.01 * h * h && drin(s, rand) && pid[a] !== pid[b] && pid[b] !== pid[c] && pid[c] !== pid[a]; })
         .map(([a, b, c]) => { const pos = (pt[b][0] - pt[a][0]) * (pt[c][1] - pt[a][1]) - (pt[c][0] - pt[a][0]) * (pt[b][1] - pt[a][1]) > 0; return pos === (name === 'vorn') ? [a, b, c] : [a, c, b]; });
-      teile.push({ name, pt, pid, dr, falte, rand }); bundkante.push(kante);
+      teile.push({ name, pt, pid, dr, falte, rand, knick: !jeans }); if (jeans && name === 'hinten') sattelnaht.push(...kante); else bundkante.push(kante);
+    }
+    let sattel = null; if (jeans) {
+      const { oben, unten, mitte, seite } = R.sattel, nU = sattelnaht.length - 1, nM = zahl(mitte), a0 = neu(), ok = [a0, ...folge(nU - 1), naht.seite[0]], mi = [a0, ...folge(nM - 1), sattelnaht[0]], rand = [], id = [], dazu = (pp, ids) => { for (let i = 0; i < pp.length - 1; i++) { rand.push(pp[i]); id.push(ids[i]); } };
+      dazu(teilung(oben, nU), ok); dazu(teilung(seite, nQ), naht.seite.slice(0, nQ + 1)); dazu(teilung([...unten].reverse(), nU), [...sattelnaht].reverse()); dazu(teilung([...mitte].reverse(), nM), [...mi].reverse()); mitte0.push(...mi.slice(0, -1)); bundkante.push(ok);
+      const pt = [...rand], pid = [...id], xs = rand.map((q) => q[0]), ys = rand.map((q) => q[1]), dy = h * Math.sqrt(3) / 2; for (let j = 0, y = Math.min(...ys) + dy / 2; y < Math.max(...ys); y += dy, j++) for (let x = Math.min(...xs) + (j % 2 ? h / 2 : 0); x < Math.max(...xs); x += h) if (drin([x, y], rand) && !rand.some((r) => (r[0] - x) ** 2 + (r[1] - y) ** 2 < (h * 0.6) ** 2)) { pt.push([x, y]); pid.push(neu()); }
+      const fl = (a, b, c) => (pt[b][0] - pt[a][0]) * (pt[c][1] - pt[a][1]) - (pt[c][0] - pt[a][0]) * (pt[b][1] - pt[a][1]), dr = delaunay(pt).filter(([a, b, c]) => Math.abs(fl(a, b, c)) > 0.01 * h * h && drin([(pt[a][0] + pt[b][0] + pt[c][0]) / 3, (pt[a][1] + pt[b][1] + pt[c][1]) / 3], rand)).map(([a, b, c]) => (fl(a, b, c) > 0 ? [a, c, b] : [a, b, c]));
+      // Lage für das Anlegen: f von der Mitte zur Seite, v von oben nach unten
+      const nah = (q, p) => Math.min(...p.map((r) => Math.hypot(r[0] - q[0], r[1] - q[1]))), fein = [oben, unten, mitte, seite].map((p) => teilung(p, 40)), anteil = (q, a, b) => { const x = nah(q, fein[a]), y = nah(q, fein[b]); return x / (x + y || 1); };
+      sattel = { name: 'sattel', pt, pid, dr, falte: [], rand, ort: pt.map((q) => [anteil(q, 2, 3), anteil(q, 0, 1)]) };
     }
     // Bund: Ring aus der Taillenkante, vordere Mitte -> Seite -> hintere Mitte, vier cm hoch
-    const kante = [...bundkante[0], ...[...bundkante[1]].reverse().slice(1)], nb = Math.max(2, Math.round(4 / h)), wo = new Map(); for (const t of teile) t.pid.forEach((k, i) => { if (!wo.has(k)) wo.set(k, []); wo.get(k).push(t.pt[i]); });
+    const kante = [...bundkante[0], ...[...bundkante[1]].reverse().slice(1)], nb = Math.max(2, Math.round(4 / h)), wo = new Map(); for (const t of sattel ? [...teile, sattel] : teile) t.pid.forEach((k, i) => { if (!wo.has(k)) wo.set(k, []); wo.get(k).push(t.pt[i]); });
     const abstand = (a, b) => Math.min(...wo.get(a).flatMap((p) => wo.get(b).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))), sl = [0]; for (let i = 1; i < kante.length; i++) sl.push(sl[i - 1] + abstand(kante[i - 1], kante[i]));
-    const f = (R.werte.bundweite / 2) / sl[sl.length - 1], bp = [], bi = [], bd = [], bundpunkte = [], nk = kante.length, t0 = R.tiefer0 || 0, lage = [];
+    const f = (R.werte.bundweite / 2) / sl[sl.length - 1], bp = [], bi = [], bd = [], bundpunkte = [], nk = kante.length, t0 = R.tiefer0 || R.tieferJ || 0, lage = [], hoeher = jeans ? 2 * t0 - R.werte.zurTaille : 0; // hinten sitzt der Jeansbund etwas höher
     // Zuschnitt des Bundes: gerade als Streifen, als Formbund ein Stück Kreisring, das oben enger ist
-    const F = R.formbund, enger = F ? (Schnitt.laenge(F.vorn.oben) + Schnitt.laenge(F.hinten.oben)) / (Schnitt.laenge(F.vorn.unten) + Schnitt.laenge(F.hinten.unten)) : 1, L = sl[nk - 1] * f, th = L * (1 - enger) / 4, ruh = [], form = (s, y) => { if (th < 1e-4) return [s, y]; const r0 = L / th, w = s / r0, r = r0 + y; return [r * Math.sin(w), r * Math.cos(w) - r0]; };
-    for (let r = 0; r <= nb; r++) for (let i = 0; i < nk; i++) { const y = -4 * r / nb; bp.push([sl[i] * f, y]); ruh.push(form(sl[i] * f, y)); lage.push(t0 + y); const k = r ? neu() : kante[i]; bi.push(k); bundpunkte.push(k); if (r && (i === 0 || i === nk - 1)) mitte0.push(k); }
+    const F = R.formbund, enger = R.jeansbund ? R.jeansbund.oben / R.jeansbund.unten : F ? (Schnitt.laenge(F.vorn.oben) + Schnitt.laenge(F.hinten.oben)) / (Schnitt.laenge(F.vorn.unten) + Schnitt.laenge(F.hinten.unten)) : 1, L = sl[nk - 1] * f, th = L * (1 - enger) / 4, ruh = [], form = (s, y) => { if (th < 1e-4) return [s, y]; const r0 = L / th, w = s / r0, r = r0 + y; return [r * Math.sin(w), r * Math.cos(w) - r0]; };
+    for (let r = 0; r <= nb; r++) for (let i = 0; i < nk; i++) { const y = -4 * r / nb; bp.push([sl[i] * f, y]); ruh.push(form(sl[i] * f, y)); lage.push(t0 + y - (hoeher ? hoeher * sanft((sl[i] / sl[nk - 1] - 0.5) / 0.5) : 0)); const k = r ? neu() : kante[i]; bi.push(k); bundpunkte.push(k); if (r && (i === 0 || i === nk - 1)) mitte0.push(k); }
     for (let r = 0; r < nb; r++) for (let i = 0; i < nk - 1; i++) { const a = r * nk + i, b = a + 1, c = a + nk, d = c + 1; if ((r + i) % 2) bd.push([a, b, c], [b, d, c]); else bd.push([a, b, d], [a, d, c]); }
-    teile.push({ name: 'bund', ruh, lage, pt: bp, pid: bi, dr: bd.map(([a, b, c]) => [a, c, b]), falte: [], rand: [] });
+    teile.push({ name: 'bund', ruh, lage, pt: bp, pid: bi, dr: bd.map(([a, b, c]) => [a, c, b]), falte: [], rand: [] }); if (sattel) teile.push(sattel); // Reihenfolge: vorn, hinten, Bund, Sattel
     return { R, h, np, teile, mitte: [...new Set(mitte0)], bundpunkte: [...new Set(bundpunkte)], oben: bi.slice(nb * nk), kante, naht, bundbreite: sl[sl.length - 1] * f };
   }
 
@@ -193,7 +208,7 @@ const bauAnprobe = function (Schnitt) {
       for (const i of d.i) masse[i] += A / 3 * S.gewicht * (bund ? 3 : 1);
       for (let e = 0; e < 3; e++) { const p = d.i[e], q = d.i[(e + 1) % 3], key = p < q ? p * 1e5 + q : q * 1e5 + p, P = d.q[e], Q = d.q[(e + 1) % 3], O = d.q[(e + 2) % 3], L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), hoch = 2 * A / L, u = p < q, f = hoch * kot(u ? P : Q, u ? Q : P, O) / L; if (!kanten.has(key)) kanten.set(key, []); kanten.get(key).push({ a: Math.min(p, q), b: Math.max(p, q), o: d.i[(e + 2) % 3], L, h: hoch, f, A, bund, t: d.t, y: P[1] }); }
     });
-    const falte = new Set(); for (const t of N.teile) for (let i = 1; i < t.falte.length; i++) { const a = t.falte[i - 1], b = t.falte[i]; falte.add(a < b ? a * 1e5 + b : b * 1e5 + a); }
+    const falte = new Set(); for (const t of N.teile) if (t.knick) for (let i = 1; i < t.falte.length; i++) { const a = t.falte[i - 1], b = t.falte[i]; falte.add(a < b ? a * 1e5 + b : b * 1e5 + a); }
     // Eingebügelte Falte: ein fester Winkel zwischen den Dreiecken links und rechts vom Bruch, oben weich auslaufend, ab dem Oberschenkel scharf
     let biege = [], bruch = []; const FALTE = 7 * Math.sqrt(S.biegung / 0.11), WINKEL = 1.95;
     for (const [key, l] of kanten) if (l.length === 2) { const [a, b] = l; if (falte.has(key)) { const w = mix(0.2, WINKEL, sanft((a.y - R.yS + 4) / 26)); bruch.push([a.o, b.o, Math.sqrt(a.h * a.h + b.h * b.h + 2 * a.h * b.h * Math.cos(w) + (a.L * (a.f - b.f)) ** 2), a.a, a.b, -(1 - a.f) / a.h - (1 - b.f) / b.h, -a.f / a.h - b.f / b.h, 1 / a.h, 1 / b.h, 2 * Math.sin(w / 2), 60 * a.L * b.L / (a.A + b.A)]); continue; }
@@ -214,7 +229,7 @@ const bauAnprobe = function (Schnitt) {
       const k0 = klemm((y - R.yS + 9) / 9.5), bog = 1 - Math.sqrt(1 - k0 * k0), weich = sanft((y - R.yS + 13) / 22), m = mix(weich, bog, Math.pow(Math.abs(s), 9)); ziel[0] = Math.max(0.05, mix(px, lx, m)); ziel[1] = y; ziel[2] = mix(pz, lz, m); };
     const flach = new Float32Array(basis * 3), q = [0, 0, 0], anz = new Float64Array(n), mx = K.bx(K.yc) + 1;
     for (let i = 0; i < basis; i++) { const t = N.teile[rTeil[i]], [px, py] = rUv[i], k = rId[i]; let u;
-      if (t.name === 'bund') { u = px / N.bundbreite; flach.set([px * 0.9 + 1, -9 + py, 34], i * 3); } else { const [li, re] = reihen[t.name](py), f = klemm((px - li) / (re - li)); u = t.name === 'vorn' ? f / 2 : 1 - f / 2; flach.set([px + mx, py, t.name === 'vorn' ? 34 : -34], i * 3); }
+      if (t.name === 'bund') { u = px / N.bundbreite; flach.set([px * 0.9 + 1, -9 + py, 34], i * 3); } else if (t.ort) { const [f, v] = t.ort[i - t.basis], H = R.hinten.p, t0 = R.tieferJ; u = 1 - f / 2; flach.set([px + mx, py - 2, -34], i * 3); huelle(u, mix(t0 - 1.5 * (1 - f), mix(H.mitteO[1], H.seiteO[1], f), v), q); for (let c = 0; c < 3; c++) x[k * 3 + c] += q[c]; anz[k]++; continue; } else { const [li, re] = reihen[t.name](py), f = klemm((px - li) / (re - li)); u = t.name === 'vorn' ? f / 2 : 1 - f / 2; flach.set([px + mx, py, t.name === 'vorn' ? 34 : -34], i * 3); }
       huelle(u, t.lage ? t.lage[i - t.basis] : py, q); for (let c = 0; c < 3; c++) x[k * 3 + c] += q[c]; anz[k]++; }
     for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) x[k * 3 + c] /= anz[k]; if (mitte[k]) x[k * 3] = 0; }
     const griffY = new Map(); const nachHinten = (i) => sanft((N.teile[2].pt[i][0] / N.bundbreite - 0.55) / 0.45); // beim Hohlkreuz sitzt die Taille hinten tiefer
@@ -271,17 +286,17 @@ const bauAnprobe = function (Schnitt) {
     normalen(); daempf = 60; lauf(120, 1 / 1500); v.fill(0); daempf = 3; zeit = 0; normalen();
     const zugPunkt = () => { const s = new Float32Array(n), g = new Float32Array(n); for (let k = 0; k < nt; k++) if (!istBund[k]) for (let e = 0; e < 3; e++) { const i = ti[k * 3 + e]; s[i] += zug[k] * tk[k * 4]; g[i] += tk[k * 4]; } for (let i = 0; i < n; i++) s[i] /= g[i] || 1;
       for (let m = 0; m < 3; m++) { const q = s.slice(); s.fill(0); for (let k = 0; k < nt; k++) if (!istBund[k]) { const d = (q[ti[k * 3]] + q[ti[k * 3 + 1]] + q[ti[k * 3 + 2]]) / 3 * tk[k * 4]; for (let e = 0; e < 3; e++) s[ti[k * 3 + e]] += d; } for (let i = 0; i < n; i++) s[i] /= g[i] || 1; } // einzelne Punkte sagen nichts, erst die Umgebung zählt
-      const fest = STOFFE.wolle.quer / S.quer; for (let i = 0; i < n; i++) s[i] *= fest; return s; }; // auf Wollstoff bezogen, damit fester Denim nicht allein durch seinen Stoff rot wird
+      const fest = S.norm ?? STOFFE.wolle.quer / S.quer; for (let i = 0; i < n; i++) s[i] *= fest; return s; }; // auf Wollstoff bezogen, damit fester Denim nicht allein durch seinen Stoff rot wird
     // Was die Schneiderin ablesen würde: Bundhöhe in cm unter der Taille, Zug je Körperstelle in gf/cm, Abstand des Stoffs am Gesäß in cm
     const messen = () => {
-      const zp = zugPunkt(), k = N.kante, y = (i) => x[i * 3 + 1], [vo, hi] = N.teile, hoch = (l) => l.sort((a, b) => a - b)[Math.floor(0.93 * (l.length - 1))] || 0;
+      const zp = zugPunkt(), T0 = R.tiefer0 || R.tieferJ || 0, k = N.kante, y = (i) => x[i * 3 + 1], [vo, hi] = N.teile, hoch = (l) => l.sort((a, b) => a - b)[Math.floor(0.93 * (l.length - 1))] || 0;
       const zone = (teile, a, b, bis = 99) => { const l = []; for (const t of teile) t.pt.forEach((q, i) => { if (q[1] > a && q[1] < b && q[0] < bis) l.push(zp[t.pid[i]]); }); return hoch(l); };
       const leer = (a, b) => { let s = 0, m = 0; hi.pt.forEach((q, i) => { if (q[1] >= a && q[1] < b && q[0] > -6 && q[0] < 8) { const o = hi.pid[i] * 3; s += K.feld(x[o], x[o + 1], x[o + 2])[0]; m++; } }); return m ? s / m : 0; }, h = K.yH / 21, yS = R.yS;
       // Seite zwischen Bund und Hüftlinie, Schritt vorn und hinten, Lage der Bügelfalte über dem Fuß
-      const sx = (T, y0) => T.seite.reduce((b, q) => (Math.abs(q[1] - y0) < Math.abs(b[1] - y0) ? q : b))[0], anSeite = (t, q) => q[1] > (R.tiefer0 || 0) + 3 * h && q[1] < 17 * h && q[0] > sx(R[t.name], q[1]) - 6, zs = [], schritt = (t) => { const l = []; t.pt.forEach((q, i) => { if (q[0] < -9 && q[1] > yS - 9 && q[1] < yS + 7) l.push(zp[t.pid[i]]); }); return hoch(l); }; let ls = 0, ns = 0, fa = 0;
+      const sx = (T, y0) => T.seite.reduce((b, q) => (Math.abs(q[1] - y0) < Math.abs(b[1] - y0) ? q : b))[0], anSeite = (t, q) => q[1] > T0 + 3 * h && q[1] < 17 * h && q[0] > sx(R[t.name], q[1]) - 6, zs = [], schritt = (t) => { const l = []; t.pt.forEach((q, i) => { if (q[0] < -9 && q[1] > yS - 9 && q[1] < yS + 7) l.push(zp[t.pid[i]]); }); return hoch(l); }; let ls = 0, ns = 0, fa = 0;
       for (const t of [vo, hi]) { t.pt.forEach((q, i) => { if (!anSeite(t, q)) return; const o = t.pid[i] * 3; zs.push(zp[t.pid[i]]); ls += K.feld(x[o], x[o + 1], x[o + 2])[0]; ns++; }); const o = t.falte[t.falte.length - 1] * 3; fa += (x[o] - K.bx(x[o + 1])) / 2; }
       let bl = 0; for (const i of N.oben) bl += Math.max(0, K.feld(x[i * 3], x[i * 3 + 1], x[i * 3 + 2])[0] - DICK) / N.oben.length; // so weit steht der Bund oben ab
-      return { seiteZug: hoch(zs), seiteLuft: ns ? ls / ns : 0, schrittV: schritt(vo), schrittH: schritt(hi), falte: fa, bund: bl, vorn: y(k[0]), seite: y(N.naht.seite[0]), hinten: y(k[k.length - 1]) - (K.neigung || 0), zug: zone([hi], 12, yS), bauch: zone([vo], 3 * h, 16 * h, -2), schenkel: zone([vo, hi], yS + 2, yS + 20), knie: zone([vo, hi], K.yK - 6, K.yK + 5), wade: zone([vo, hi], K.yK + 6, K.yW + 10),
+      return { seiteZug: hoch(zs), seiteLuft: ns ? ls / ns : 0, schrittV: schritt(vo), schrittH: schritt(hi), falte: fa, bund: bl, vorn: y(k[0]), seite: y(N.naht.seite[0]), hinten: y(k[k.length - 1]) - (K.neigung || 0), zug: zone([hi], 12, yS), bauch: zone([vo], Math.max(3 * h, R.tieferJ ? T0 + 2 : 0), 16 * h, -2), schenkel: zone([vo, hi], yS + 2, yS + 20), knie: zone([vo, hi], K.yK - 6, K.yK + 5), wade: zone([vo, hi], K.yK + 6, K.yW + 10),
         leer: (2 * leer(14 * h, 20 * h) + leer(20 * h, 24 * h)) / 3, weite: { schenkel: weite(K.yc + 4), knie: weite(K.yK), wade: weite(K.yW) } };
     };
     // Stoffpunkt für eine Marke im Bild: in einem Bereich die Stelle mit dem größten Zug, sonst der Punkt, der einer Schnittstelle am nächsten liegt

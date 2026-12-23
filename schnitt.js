@@ -168,7 +168,7 @@ const bauSchnitt = function () {
       const tj = jl.tiefer, sM = SATTEL.mitte - (tj - 3) * 0.25, sS = SATTEL.seite - (tj - 3) / 12, w = abnH * 0.75 * (1 - (tj - 3) / 12), am = (d) => umfang(m, Math.max(0, d), tj, m.jbundmass) * denim.bund;
       hoehe(vorn, bo, tj, tj); hoehe(hinten, null, tj - (jl.hinten || 0), tj);
       // Obere Weite auf den Körper bringen: der Unterschied geht an den vier Seitennahtkanten weg und läuft zur Hüfte aus. Ein gerader Bund richtet sich nach der Weite etwas höher, sonst steht er oben ab.
-      const ziel = am(m.jbund === 'form' ? tj : tj - 1), enger = () => { const zuviel = (2 * (laenge(vorn.taille) + laenge(hinten.taille) - (abnH ? 2 * w : 0)) - 1 - ziel) / 4; for (const t of [vorn, hinten]) { const y0 = t.seite[0][1]; t.seite = t.seite.map((q) => (q[1] < yH ? [q[0] - zuviel * sanft((yH - q[1]) / (yH - y0)) ** 1.4, q[1]] : q)); } };
+      const ziel = am(m.jbund === 'form' ? tj : tj - 1), enger = () => { const zuviel = (2 * (laenge(vorn.taille) + laenge(hinten.taille) - (abnH ? 2 * w : 0)) - 1 - ziel) / 4; for (const t of [vorn, hinten]) { const y0 = t.seite[0][1]; t.seite = t.seite.map((q) => (q[1] < yH ? [q[0] - zuviel * sanft((yH - q[1]) / (yH - y0)) ** 2, q[1]] : q)); } };
       for (let i = 0; i < 3; i++) { enger(); const l = laenge(hinten.seite) - laenge(vorn.seite); hoehe(vorn, bo, 0, Math.max(0, -l)); hoehe(hinten, null, 0, Math.max(0, l)); }
       if (m.jbund === 'form') jeansbund = { unten: ziel, oben: am(tj - BUNDHOEHE) };
       const o = [h.mitteO, h.seiteO], mi = hinten.mitte, se = hinten.seite;

@@ -24,13 +24,13 @@ const AnprobeBild = (function () {
   function fein(Z) {
     const { N } = Z, n = N.np, roh = Z.rDr, nr = Z.rId.length, sim = [...Z.rId], alt = [...sim.keys()], d = Uint32Array.from(roh), schluessel = (a, b) => (a < b ? a * 1e5 + b : b * 1e5 + a);
     // Kante: Rand, Naht zwischen zwei Teilen oder Bügelfalte. Punkte darauf werden nur entlang der Kante geglättet, sonst wandert sie.
-    const falz = new Set(), aufFalz = new Uint8Array(n), kanten = new Map(); for (const t of N.teile) t.falte.forEach((b, i) => { aufFalz[b] = 1; if (i) falz.add(schluessel(t.falte[i - 1], b)); });
+    const falz = new Set(), aufFalz = new Uint8Array(n), kanten = new Map(); for (const t of N.teile) if (t.knick) t.falte.forEach((b, i) => { aufFalz[b] = 1; if (i) falz.add(schluessel(t.falte[i - 1], b)); });
     for (let i = 0; i < d.length; i += 3) for (let e = 0; e < 3; e++) { const a = sim[d[i + e]], b = sim[d[i + (e + 1) % 3]], k = schluessel(a, b), t = Z.rTeil[d[i]], q = kanten.get(k); if (q) { q.t2 = t; q.zwei = true; } else kanten.set(k, { a, b, t, t2: t, zwei: false }); }
     const nb = Array.from({ length: n }, () => []), nk = Array.from({ length: n }, () => []); for (const [k, q] of kanten) { nb[q.a].push(q.b); nb[q.b].push(q.a); if (!q.zwei || q.t !== q.t2 || falz.has(k)) { nk[q.a].push(q.b); nk[q.b].push(q.a); } }
     const liste = (l) => { const von = new Uint32Array(n + 1), w = []; l.forEach((q, i) => { w.push(...q); von[i + 1] = w.length; }); return { von, w: Uint32Array.from(w) }; };
     const mi = new Set(N.mitte), glatt = liste(nk.map((q, i) => (q.length === 0 ? nb[i] : q.length === 2 && (!mi.has(i) || q.every((j) => mi.has(j))) ? q : []))), ring = liste(nb);
     // Rechte Seite der Bügelfalte: eigene Punkte. gr: Gruppe für die Normalen
-    const { R } = N, bruchX = (y) => (R.m.beine || 0) * klemm((y - R.yK) / (R.yL - R.yK)), zweit = new Map(), gr = sim.slice(); let ng = n; const partner = []; for (let i = 0; i < d.length; i += 3) { const s = (Z.rUv[d[i]][0] + Z.rUv[d[i + 1]][0] + Z.rUv[d[i + 2]][0]) / 3 - bruchX((Z.rUv[d[i]][1] + Z.rUv[d[i + 1]][1] + Z.rUv[d[i + 2]][1]) / 3); if (s <= 0 || N.teile[Z.rTeil[d[i]]].name === 'bund') continue;
+    const { R } = N, bruchX = (y) => (R.m.beine || 0) * klemm((y - R.yK) / (R.yL - R.yK)), zweit = new Map(), gr = sim.slice(); let ng = n; const partner = []; for (let i = 0; i < d.length; i += 3) { const s = (Z.rUv[d[i]][0] + Z.rUv[d[i + 1]][0] + Z.rUv[d[i + 2]][0]) / 3 - bruchX((Z.rUv[d[i]][1] + Z.rUv[d[i + 1]][1] + Z.rUv[d[i + 2]][1]) / 3); if (s <= 0 || !N.teile[Z.rTeil[d[i]]].knick) continue;
       for (let e = 0; e < 3; e++) { const v = d[i + e]; if (v >= nr || !aufFalz[sim[v]] || Math.abs(Z.rUv[v][0] - bruchX(Z.rUv[v][1])) > 1e-6) continue; let z = zweit.get(v); if (z === undefined) { z = sim.length; zweit.set(v, z); sim.push(sim[v]); alt.push(v); gr.push(ng); partner.push([sim[v], ng++, sanft((Z.rUv[v][1] - N.R.yS + 4) / 26)]); } d[i + e] = z; } }
     const gn = Array.from({ length: ng }, () => new Set()); for (let i = 0; i < d.length; i += 3) for (let e = 0; e < 3; e++) { const a = gr[d[i + e]], b = gr[d[i + (e + 1) % 3]]; gn[a].add(b); gn[b].add(a); }
     const gv = new Uint32Array(ng + 1), gw = []; gn.forEach((q, i) => { gw.push(...q); gv[i + 1] = gw.length; });
@@ -53,9 +53,46 @@ const AnprobeBild = (function () {
     };
   }
   // Platz der Teile in der Textur, 115 × 115 cm
-  const PLATZ = (R, N) => { const lx = (t) => Math.min(...R[t].umriss.map((q) => q[0])), a = 1 - lx('vorn'), b = 48 - lx('hinten'); return { vorn: (q) => [q[0] + a, q[1] + 6], hinten: (q) => [q[0] + b, q[1] + 6], bund: (q) => [108 - q[1], 6 + q[0]], N }; };
+  const PLATZ = (R, N) => { const lx = (t) => Math.min(...R[t].umriss.map((q) => q[0])), a = 1 - lx('vorn'), b = 48 - lx('hinten'); return { vorn: (q) => [q[0] + a, q[1] + 6], hinten: (q) => [q[0] + b, q[1] + 6], sattel: (q) => [q[0] + b, Math.max(0.6, q[1] + 2.5)], bund: (q) => [108 - q[1], 6 + q[0]], N }; };
+
+  // Jeans: Kappnähte mit doppelter Steppung, Eingriff mit Nieten, Münztasche, aufgesetzte Gesäßtasche, Schlitz links über rechts. seite 0: rechts am Körper, 1: links
+  function maleJeans(R, N, F, seite) {
+    const c = document.createElement('canvas'), W = c.width = c.height = 2048, s = W / 115, g = c.getContext('2d'), P = PLATZ(R, N), { farbe } = Werkbank, dk = farbe(F.ober, F.wasch > 0.75 || F.ober > '#C' ? -0.3 : -0.42), rauf = farbe(F.ober, F.wasch ? 0.2 : 0.1), garn = F.faden, w0 = F.wasch || 0;
+    g.fillStyle = F.ober; g.fillRect(0, 0, W, W); g.lineCap = g.lineJoin = 'round';
+    const pfad = (t, p) => { g.beginPath(); p.forEach((q, i) => { const [x, y] = P[t](q); if (i) g.lineTo(x * s, y * s); else g.moveTo(x * s, y * s); }); }, zug = (t, p, f, w, st) => { g.strokeStyle = f; g.lineWidth = w * s; g.setLineDash((st || []).map((x) => x * s)); pfad(t, p); g.stroke(); g.setLineDash([]); };
+    // Linie im Abstand d neben einem Linienzug
+    const neben = (p, d) => p.map((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / l * d, q[1] + (b[0] - a[0]) / l * d]; });
+    const unter = farbe(F.ober, F.wasch > 0.75 || F.ober > '#C' ? -0.16 : -0.42), stepp = (t, p, w = 0.13) => { zug(t, p, unter, w * 1.7); zug(t, p, garn, w, [0.3, 0.16]); }, zwei = (t, p, a, b) => { stepp(t, neben(p, a)); stepp(t, neben(p, b)); }, niete = (t, q, gross = 0.42) => { const [x, y] = P[t](q); for (const [f, k] of [[dk, 1.3], ['#A8693B', 1], ['#E3AE7C', 0.5]]) { g.fillStyle = f; g.beginPath(); g.arc((x - (k < 1 ? 0.08 : 0)) * s, (y - (k < 1 ? 0.08 : 0)) * s, gross * k * s, 0, 7); g.fill(); } }, riegel = (t, a, b) => zug(t, [a, b], garn, 0.24);
+    // Waschung: hell, wo die Hose beim Tragen scheuert
+    const hell = (t, x, y, rx, ry, k) => { const [u, v] = P[t]([x, y]); g.save(); g.translate(u * s, v * s); g.scale(rx * s, ry * s); const f = g.createRadialGradient(0, 0, 0, 0, 0, 1), z = Werkbank.zahl(farbe(F.ober, 0.62)).join(','); f.addColorStop(0, `rgba(${z},${k})`); f.addColorStop(0.5, `rgba(${z},${k * 0.55})`); f.addColorStop(1, `rgba(${z},0)`); g.fillStyle = f; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    if (w0) { const y = R.yS, k = R.yK; for (const t of ['vorn', 'hinten']) { g.save(); pfad(t, R[t].umriss); g.clip(); const v = t === 'vorn'; hell(t, 0, v ? y + 11 : y + 12, 8.5, 30, 0.5 * w0); hell(t, 0, k + 1, 7.5, 13, (v ? 0.42 : 0.2) * w0); if (!v) hell(t, 1, 19, 13, 11, 0.45 * w0); g.restore(); } }
+    for (const t of ['vorn', 'hinten']) { const T = R[t]; for (const p of [T.seite, T.innen, T.mitte]) { zug(t, p, dk, 0.3); } zug(t, T.taille, dk, 0.3); }
+    { const S = R.sattel; for (const p of [S.unten, S.seite, S.mitte, S.oben]) zug('sattel', p, dk, 0.3); zwei('sattel', S.unten, -0.25, -0.85); }
+    const v = R.vorn, h = R.hinten, e = Teile.eingriff(R), saum = R.yL - 1.5;
+    zwei('vorn', v.innen, -0.25, -0.85); // Kappnaht am Innenbein
+    if (seite) { zwei('hinten', h.mitte, -0.25, -0.85); zwei('sattel', R.sattel.mitte, -0.25, -0.85); }
+    for (const t of ['vorn', 'hinten']) { zug(t, [[-40, saum], [40, saum]], rauf, 0.5); stepp(t, [[-40, saum], [40, saum]]); zug(t, [[-40, R.yL - 0.15], [40, R.yL - 0.15]], rauf, 0.3); }
+    stepp('vorn', neben(e.seite(e.so[1] + 18), 0.3)); // Seitennaht oben kurz abgesteppt
+    // Eingriff: dahinter das Hüftteil, vorn doppelt gesteppte Kante
+    g.save(); pfad('vorn', [...e.kurve, [e.e[0] + 6, e.e[1]], [e.so[0] + 6, e.so[1] - 4], [e.a[0], e.a[1] - 4]]); g.clip(); g.fillStyle = farbe(F.ober, -0.1); g.fill(); const mt = e.muenze; if (!seite) { pfad('vorn', mt); g.fillStyle = F.ober; g.fill(); zug('vorn', [...mt, mt[0]], dk, 0.18); for (const d of [0.3, 0.8]) stepp('vorn', [[mt[0][0] + 0.2, mt[0][1] + d], [mt[1][0] - 0.2, mt[1][1] + d]], 0.11); stepp('vorn', [[mt[1][0] - 0.3, mt[1][1]], [mt[2][0] - 0.3, mt[2][1]]], 0.11); } zug('vorn', e.kurve, 'rgba(8,14,26,0.35)', 1.6); g.restore();
+    zug('vorn', e.kurve, dk, 0.32); zug('vorn', neben(e.kurve, 0.12), rauf, 0.14); zwei('vorn', e.kurve, 0.3, 0.9); const k1 = e.kurve[1], k2 = e.kurve[e.kurve.length - 2]; niete('vorn', [k1[0] - 0.75, k1[1] + 0.5]); niete('vorn', [k2[0] - 0.35, k2[1] + 0.75]); if (!seite) niete('vorn', [mt[1][0] - 0.55, mt[1][1] + 0.55], 0.32);
+    // Gesäßtasche: Kante, zwei Steppnähte, Saum oben, Riegel. Die Ziernaht ist ein eigenes Motiv, eine Nadel mit Faden.
+    const G = Teile.gesaessPlatz(R), f = (x, y) => Schnitt.dreh([G.m[0] + x * G.k, G.m[1] + y * G.k], G.m, G.w), um = [...G.form, G.form[0]], mm = [0, 1].map((i) => G.form.reduce((a, q) => a + q[i], 0) / 5), klein = (d) => G.form.map((q) => { const l = Math.hypot(q[0] - mm[0], q[1] - mm[1]); return [mm[0] + (q[0] - mm[0]) * (1 - d / l * 1.25), mm[1] + (q[1] - mm[1]) * (1 - d / l * 1.25)]; });
+    zug('hinten', um, 'rgba(8,14,26,0.22)', 1.1); pfad('hinten', um); g.fillStyle = w0 ? farbe(F.ober, 0.1 * w0) : farbe(F.ober, 0.03); g.fill(); zug('hinten', um, dk, 0.26); for (const d of [0.3, 0.9]) { const k = klein(d); stepp('hinten', [f(-7 + d * 0.95, 0.15), k[4], k[3], k[2], f(7 - d * 0.95, 0.15)]); } for (const y of [0.3, 1.5]) stepp('hinten', [f(-6.8, y), f(6.8, y)]);
+    for (const x of [-1, 1]) riegel('hinten', f(x * 6.75, 0.1), f(x * 6.0, 0.55));
+    const spi = seite ? -1 : 1, b = Schnitt.bez3(f(-3.6 * spi, 9.6), f(-1 * spi, 12.4), f(1.6 * spi, 7.8), f(2.7 * spi, 5.0), 24), n1 = f(2.75 * spi, 4.7), n2 = f(-2.9 * spi, 6.9); stepp('hinten', b, 0.12); zug('hinten', [n1, n2], garn, 0.15); zug('hinten', [f(2.95 * spi, 4.35), f(2.35 * spi, 5.1)], garn, 0.3);
+    // Schlitz: Besatz links, Steppbogen doppelt, Riegel am Ende
+    const l = v.p.mitteO[0], y0 = v.p.mitteO[1], ye = y0 + R.schlitz, bogen = (d) => [[l + 3.6 - d, y0], [l + 3.4 - d, ye - 5], ...Schnitt.bez2([l + 3.4 - d, ye - 5], [l + 3 - d, ye - 0.6 - d * 0.8], [l - 1.2, ye - 0.1 - d], 10).slice(1)];
+    if (seite) { stepp('vorn', bogen(0)); stepp('vorn', bogen(0.6)); stepp('vorn', neben(v.mitte.filter((q) => q[1] < ye), -0.3)); const m = v.mitte.reduce((a, q) => (Math.abs(q[1] - ye) < Math.abs(a[1] - ye) ? q : a)); riegel('vorn', [m[0] + 0.1, m[1] - 0.8], [m[0] + 0.1, m[1] + 0.4]); zwei('vorn', v.mitte.filter((q) => q[1] >= ye), -0.25, -0.85); }
+    // Bund mit fünf Schlaufen, links Knopfloch und Knopf
+    const L = N.bundbreite; for (const y of [-0.1, -3.92]) zug('bund', [[0, y], [L, y]], dk, 0.2); for (const y of [-0.35, -3.65]) stepp('bund', [[0, y], [L, y]]);
+    for (const x of [L * 0.25, L * 0.68, L]) { zug('bund', [[x, -0.2], [x, -3.8]], dk, 1.5); zug('bund', [[x, -0.25], [x, -3.75]], rauf, 1.2); for (const d of [-0.35, 0.35]) stepp('bund', [[x + d, -0.4], [x + d, -3.6]], 0.1); for (const y of [-0.5, -3.5]) riegel('bund', [x - 0.5, y], [x + 0.5, y]); }
+    if (seite) { const [x, y] = P.bund([1.3, -2]), q = (a, f2) => { g.fillStyle = f2; g.beginPath(); g.arc(x * s, y * s, a * s, 0, 7); g.fill(); }; q(1.0, dk); q(0.85, '#A8693B'); q(0.6, '#D9A06B'); q(0.42, '#A8693B'); q(0.2, '#EBC49C'); }
+    return c;
+  }
 
   function male(R, N, F, seite) {
+    if (R.modell === 'jeans') return maleJeans(R, N, F, seite);
     const c = document.createElement('canvas'), W = c.width = c.height = 2048, s = W / 115, g = c.getContext('2d'), P = PLATZ(R, N); g.fillStyle = F.ober; g.fillRect(0, 0, W, W); g.lineCap = g.lineJoin = 'round';
     const { farbe } = Werkbank, dk = farbe(F.ober, -0.42), hell = farbe(F.ober, 0.14), zug = (t, p, f, w, st) => { g.strokeStyle = f; g.lineWidth = w * s; g.setLineDash((st || []).map((x) => x * s)); g.beginPath(); p.forEach((q, i) => { const [x, y] = P[t](q); if (i) g.lineTo(x * s, y * s); else g.moveTo(x * s, y * s); }); g.stroke(); g.setLineDash([]); };
     for (const t of ['vorn', 'hinten']) { const T = R[t]; for (const p of [T.seite, T.innen, T.mitte]) zug(t, p, dk, 0.24); zug(t, T.taille, dk, 0.35); for (const a of T.abnaeher) { const q = a.q || [1, 0], r = a.r || [0, 1]; for (const e of [-1, 1]) zug(t, [[a.m[0] + e * q[0] * a.w / 2, a.m[1] + e * q[1] * a.w / 2], [a.m[0] + r[0] * a.l, a.m[1] + r[1] * a.l]], dk, 0.2); } zug(t, [[-30, R.yL - 3.6], [30, R.yL - 3.6]], farbe(F.ober, -0.12), 0.14); }
@@ -84,11 +121,12 @@ const AnprobeBild = (function () {
       for (let i = 0; i < f.n0; i++) { const q = P[Z.N.teile[Z.rTeil[f.alt[i]]].name](Z.rUv[f.alt[i]]); uv[i * 2] = q[0] / 115; uv[i * 2 + 1] = q[1] / 115; } for (let i = f.n0; i < f.n; i++) for (let c = 0; c < 2; c++) uv[i * 2 + c] = (uv[f.ea[i - f.n0] * 2 + c] + uv[f.eb[i - f.n0] * 2 + c]) / 2;
       const o = { vao: gl.createVertexArray(), n: f.ix.length, tex: [0, 1].map(() => gl.createTexture()), Z }; gl.bindVertexArray(o.vao); const b = [pos, nor, uv, zus].map((d, i) => { const q = puffer(d, i === 2 ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW); feld(i, q, i === 2 ? 2 : 3); return q; }), i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, f.ix, gl.STATIC_DRAW); gl.bindVertexArray(null);
       o.farbe = (F2) => { o.F = F2; for (const s of [0, 1]) { gl.bindTexture(gl.TEXTURE_2D, o.tex[s]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, male(Z.N.R, Z.N, F2, s)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } }; o.farbe(F);
+      let weitOben = null; // wie sehr ein Punkt zum Bereich zwischen Bund und Hüftlinie zählt
       // an: 0 flach vor der Puppe, 1 angelegt
       o.lade = (an = 1) => {
-        const { P: x, G, W } = flaeche(), zp = Z.zugPunkt(), h2 = (1.35 / Z.N.h) ** 2; for (let i = 0; i < abst.length; i++) abst[i] = Z.K.feld(Z.x[i * 3], Z.x[i * 3 + 1], Z.x[i * 3 + 2])[0];
+        const { P: x, G, W } = flaeche(), zp = Z.zugPunkt(), h2 = (1.35 / Z.N.h) ** 2; if (Z.oben && !weitOben) weitOben = Array.from({ length: f.n0 }, (_, i) => { const v = f.alt[i], t = Z.N.teile[Z.rTeil[v]].name; return t === 'sattel' || t === 'bund' ? 1 : 1 - sanft((Z.rUv[v][1] - 12) / 7); }); for (let i = 0; i < abst.length; i++) abst[i] = Z.K.feld(Z.x[i * 3], Z.x[i * 3 + 1], Z.x[i * 3 + 2])[0];
         for (let i = 0; i < f.n0; i++) { const s = f.sim[i], k = s * 3, g = f.gr[i] * 3, a = i * 3; if (an >= 1) { for (let c = 0; c < 3; c++) { pos[a + c] = x[k + c]; nor[a + c] = G[g + c]; } } else { const u = f.alt[i] * 3, t = sanft(klemm(an * 1.35 - 0.35 * (1 - Z.flach[u + 1] / 104))), hz = Z.flach[u + 2] > 0 ? 1 : -1; for (let c = 0; c < 3; c++) { pos[a + c] = mix(Z.flach[u + c], x[k + c], t); nor[a + c] = mix(c === 2 ? hz : 0, G[g + c], t); } }
-          zus[a] = zp[s] - (Z.toleranz || 0); zus[a + 1] = abst[s]; zus[a + 2] = W[s] * h2; }
+          zus[a] = zp[s] - (Z.toleranz || 0) - (Z.oben ? Z.oben * weitOben[i] : 0); zus[a + 1] = abst[s]; zus[a + 2] = W[s] * h2; }
         for (let i = f.n0; i < f.n; i++) { const a = f.ea[i - f.n0] * 3, b2 = f.eb[i - f.n0] * 3, q = i * 3, mx = (pos[a] + pos[b2]) / 2, my = (pos[a + 1] + pos[b2 + 1]) / 2, mz = (pos[a + 2] + pos[b2 + 2]) / 2; if (f.gerade[i - f.n0]) { pos[q] = mx; pos[q + 1] = my; pos[q + 2] = mz; } else { const da = (mx - pos[a]) * nor[a] + (my - pos[a + 1]) * nor[a + 1] + (mz - pos[a + 2]) * nor[a + 2], db = (mx - pos[b2]) * nor[b2] + (my - pos[b2 + 1]) * nor[b2 + 1] + (mz - pos[b2 + 2]) * nor[b2 + 2], w = 0.33; pos[q] = mx - w * (da * nor[a] + db * nor[b2]); pos[q + 1] = my - w * (da * nor[a + 1] + db * nor[b2 + 1]); pos[q + 2] = mz - w * (da * nor[a + 2] + db * nor[b2 + 2]); }
           for (let c = 0; c < 3; c++) { nor[q + c] = nor[a + c] + nor[b2 + c]; zus[q + c] = (zus[a + c] + zus[b2 + c]) / 2; } }
         for (const [k, d] of [[0, pos], [1, nor], [3, zus]]) { gl.bindBuffer(gl.ARRAY_BUFFER, b[k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); }
