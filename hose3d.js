@@ -25,7 +25,7 @@ const Hose3D = (function () {
       const cz = -0.5 + 0.7 * n, rx = a * Math.pow(c, 0.9), rz = cz + s * bt + po - bauch;
       // Bein: Ellipse mit zwei scharfen Brüchen
       const yy = Math.max(y, yS + 3), C = beinU(yy), kn = klemm((y - yS) / (R.yL - yS)), rb = C / (2 * PI), la = rb * 1.03, lb = rb * 0.95, lx0 = aS * 0.985 - la, lx = mix(lx0, Math.max(9.6, la + 1), sanft(kn * 1.15));
-      const kante = rb * 0.2 * (Math.exp(-Math.abs(Math.abs(tb) - PI / 2) / 0.16));
+      const kante = rb * (R.modell === 'jeans' || R.modell === 'gummi' ? 0.03 : 0.2) * (Math.exp(-Math.abs(Math.abs(tb) - PI / 2) / 0.16));
       const cb = Math.cos(tb), sb = Math.sin(tb), innenW = Math.abs(tb) > PI / 2;
       let bx = lx + la * cb; if (innenW) bx = Math.max(bx, 0.12 + 0.5 * kn); const bz = mix(-1.5, 0.2, sanft(kn * 2.2)) - 0.7 * Math.sin(kn * PI) + (lb + kante * sanft((y - yS + 6) / 16)) * sb;
       const k0 = klemm((y - yS + 11) / 11), bog = 1 - Math.sqrt(1 - k0 * k0), weich = sanft((y - yS + 14) / 24), rand = Math.pow(Math.abs(s), 9), m = mix(weich, bog, rand);
@@ -35,6 +35,8 @@ const Hose3D = (function () {
       if (fa && o.art === 'schritt' && !hin) { const d = klemm(u * 2.3), w = Math.sin((y - yS + 1 + d * 12) * 1.35) * glocke(y, yS - 1 - d * 7, 5) * Math.sin(klemm(d * 1.05 + 0.1) * PI); z -= w * 0.8 * fa; }
       if (fa && o.art === 'flach' && hin) { const w = Math.sin((y - yS + Math.abs(u - 0.75) * 14) * 1.05) * glocke(y, yS + 5, 6) * Math.max(0, Math.sin((u - 0.5) * 2 * PI)); z += w * 1.2 * fa; }
       if (fa && o.art === 'stark' && hin) { const w = Math.sin((y - yS + 1 + (1 - u) * 22) * 1.3) * glocke(y, yS - 1, 5) * Math.sin(klemm((1 - u) * 2.6 + 0.08) * PI); z += w * 0.75 * fa; }
+      if (R.modell === 'gummi') { const k = glocke(y, -1, 6) * 0.42 + 0.16 * glocke(y, 8, 7), w = Math.sin(u * PI * 34 + Math.sin(u * 41) * 0.9) * k; x += w * c * (1 - m); z += w * s * (1 - m); const v = 0.9 * glocke(y, 4, 5) * (1 - m); x += v * c; z += v * s; }
+      if (R.modell === 'bundfalte' && !hin) { const v = 1.5 * glocke(y, 13, 9) * Math.exp(-(((u - 0.27) / 0.14) ** 2)); z -= v; const e = glocke(y, 2, 9) * 0.35; z -= e * Math.exp(-(((u - 0.25) / 0.02) ** 2)); }
       let yy2 = y; const hs = Math.max(0, hin ? s : 0); if (o.zug) yy2 += o.zug * hs * sanft(1 - (y + 5) / 20); if (o.saum) yy2 += o.saum * sb * sanft((y - R.yL + 9) / 9);
       return [x, yy2, z];
     };
@@ -61,12 +63,27 @@ const Hose3D = (function () {
     const rinne = (p) => { zug(p, dk, 5); zug(p.map((q) => [q[0] + 4, q[1]]), hell, 2.5); };
     rinne([[X(0.5), Y(0)], [X(0.5), HH]]); for (const x of [2, W - 4]) zug([[x, 0], [x, HH]], dk, 5);
     zug([[0, Y(0)], [W, Y(0)]], dk, 6); zug([[0, Y(0) + 4], [W, Y(0) + 4]], hell, 3);
-    if (!nackt) {
-      rinne([[X(0.5, -4), Y(0)], [X(0.5, -0.4), Y(18)]]); zug([[X(0.5, -4.7), Y(0)], [X(0.5, -1.1), Y(18.2)]], F.faden, 2, [7, 4]);
+    const doppelt = (p, ab = 0.28) => { zug(p, F.faden, 2.4, [8, 5]); zug(p.map((e) => [e[0] + ab * q * 2, e[1] + ab * cm]), F.faden, 2.4, [8, 5]); };
+    const schlaufe = (x) => { g.fillStyle = dk; g.fillRect(x - 16, Y(-4) - 2, 32, 4.9 * cm); g.fillStyle = farbe(grund, 0.1); g.fillRect(x - 12, Y(-4), 24, 4.7 * cm); };
+    const bogenP = (a, b1, b2, z) => Schnitt.bez3(a, b1, b2, z, 16), fluegel = () => { rinne([[X(0.5, -4), Y(0)], [X(0.5, -0.4), Y(18)]]); zug([[X(0.5, -4.7), Y(0)], [X(0.5, -1.1), Y(18.2)]], F.faden, 2, [7, 4]); };
+    if (!nackt && R.modell === 'jeans') {
+      for (const y of [-3.6, -0.4]) zug([[0, Y(y)], [W, Y(y)]], F.faden, 2.6, [9, 5]);
+      const k = bogenP([X(0.5, -9), Y(0)], [X(0.5, -8.6), Y(5)], [X(0.5, -5), Y(7.4)], [X(0.5), Y(7)]); rinne(k); zug(k.map((e) => [e[0] - 7, e[1] + 8]), F.faden, 2.4, [8, 5]); zug(k.map((e) => [e[0] - 15, e[1] + 17]), F.faden, 2.4, [8, 5]);
+      const st = [[X(1), Y(7)], [X(0.75), Y(5.6)], [X(0.5), Y(3.6)]]; rinne(st); for (const d of [8, 18]) zug(st.map((e) => [e[0], e[1] + d]), F.faden, 2.4, [8, 5]);
+      const m = X(1, -12), ta = [[m - 7 * q, Y(9.2)], [m + 7 * q, Y(10)], [m + 6.2 * q, Y(23)], [m, Y(25)], [m - 6.2 * q, Y(22.4)], [m - 7 * q, Y(9.2)]]; g.fillStyle = farbe(grund, 0.05); g.beginPath(); ta.forEach((e, i) => (i ? g.lineTo(...e) : g.moveTo(...e))); g.fill(); zug(ta, dk, 4); const in_ = (f) => ta.map((e) => [m + (e[0] - m) * f, Y(17) + (e[1] - Y(17)) * f]); zug(in_(0.95), F.faden, 2.4, [8, 5]); zug(in_(0.87), F.faden, 2.4, [8, 5]); zug([ta[0], ta[1]].map((e) => [e[0], e[1] + 26]), F.faden, 2.4, [8, 5]);
+      for (const d of [6, 14]) zug([[W - d, Y(0)], [W - d, Y(R.yS)]], F.faden, 2.4, [8, 5]); zug([[X(0.5) - 9, Y(7)], [X(0.5) - 9, Y(20)]], F.faden, 2.4, [8, 5]); zug([[0, Y(R.yL - 1.4)], [W, Y(R.yL - 1.4)]], F.faden, 2.6, [9, 5]);
+      if (seite === 1) for (const d of [3.6, 3]) zug([[X(0, d), Y(0.2)], [X(0, d), Y(11)], [X(0, d - 0.4), Y(12.8)], [X(0, d - 1.4), Y(14.2)], [X(0, 0.1), Y(15.2 - (3.6 - d))]], F.faden, 2.6, [9, 5]);
+      g.fillStyle = '#C98B4B'; for (const e of [[X(0.5, -8.6), Y(0.9)], [X(0.5, -1), Y(6.6)]]) { g.beginPath(); g.arc(e[0], e[1], 7, 0, 7); g.fill(); } if (seite === 1) { g.beginPath(); g.arc(X(0, 1.2), Y(-2), 17, 0, 7); g.fill(); }
+      for (const x of [X(0.27), X(0.5, 1.6), X(1)]) schlaufe(x);
+    } else if (!nackt && R.modell === 'gummi') {
+      fluegel(); for (const y of [-3, -2, -1]) zug([[0, Y(y)], [W, Y(y)]], F.faden, 2, [7, 5]); for (let i = 0; i < 46; i++) { const x = (i + 0.5) / 46 * W, l = 2 + ((i * 7) % 5) * 0.9; zug([[x, Y(0.2)], [x + (i % 3 - 1) * 5, Y(l)]], farbe(grund, -0.26), 3); zug([[x + 5, Y(-3.8)], [x + 5, Y(-0.3)]], farbe(grund, -0.2), 2.5); }
+    } else if (!nackt) {
+      fluegel();
+      if (R.modell === 'bundfalte') { zug([[X(0.25), Y(0)], [X(0.25), Y(7)]], farbe(grund, -0.7), 6); zug([[X(0.25) - 7, Y(0)], [X(0.25) - 5, Y(9)]], hell, 5); zug([[X(0.25, 3.4), Y(0)], [X(0.25, 3.1), Y(6)]], farbe(grund, -0.65), 5); zug([[X(0.25, 3.4) - 6, Y(0)], [X(0.25, 3.1) - 5, Y(7.5)]], hell, 4); }
       for (const [d, l] of [[-9.5, 11], [-15.5, 9]]) rinne([[X(1, d - 0.4), Y(0)], [X(1, d), Y(l)]]);
       const t = [[X(1, -6), Y(8.8)], [X(1, -18.5), Y(8.4)]]; zug(t, farbe(grund, -0.65), 8); for (const d of [-9, 9]) { zug(t.map((e) => [e[0], e[1] + d * 1.5]), dk, 2.5); zug(t.map((e) => [e[0], e[1] + d * 0.8]), hell, 7); }
       if (seite === 0) zug([[X(0, 3.5), Y(0.2)], [X(0, 3.5), Y(12.5)], [X(0, 3.2), Y(14.6)], [X(0, 2.2), Y(16.4)], [X(0, 0.1), Y(17.6)]], F.faden, 3, [9, 5]);
-      for (const x of [X(0.25, 1), X(0.5, 1.6), X(1)]) { g.fillStyle = dk; g.fillRect(x - 16, Y(-4) - 2, 32, 4.9 * cm); g.fillStyle = farbe(grund, 0.1); g.fillRect(x - 12, Y(-4), 24, 4.7 * cm); }
+      for (const x of [X(0.25, 1), X(0.5, 1.6), X(1)]) schlaufe(x);
     }
     for (const m of marken || []) {
       if (m.y !== undefined) { if (m.band) { g.fillStyle = '#F6C445'; g.fillRect(0, Y(m.y) - 11, W * m.n, 22); g.fillStyle = '#4A3500'; for (let x = 0; x < W * m.n; x += 12) g.fillRect(x, Y(m.y) - 11, 2, x % 60 ? 7 : 14); } else zug([[0, Y(m.y)], [W, Y(m.y)]], m.f || '#C2410C', 5); }

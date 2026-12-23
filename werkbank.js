@@ -118,8 +118,12 @@ const Werkbank = (function () {
     };
     b.steck = (x, y, w = 0, a = 1) => b.mit({ x, y, w, k: px(1), a }, () => { ctx.shadowColor = 'rgba(10,25,25,.4)'; ctx.shadowBlur = 3 * dpr; ctx.shadowOffsetY = 2 * dpr; ctx.strokeStyle = '#EEF2F2'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(10, 0); ctx.stroke(); ctx.fillStyle = '#E4572E'; ctx.beginPath(); ctx.arc(12, 0, 4, 0, 7); ctx.fill(); aus(); });
     b.nadel = (x, y, w, k = 1) => b.mit({ x, y, w, k: px(1) * 34 * k }, () => { ctx.shadowColor = 'rgba(10,25,25,.35)'; ctx.shadowBlur = 5 * dpr; ctx.shadowOffsetY = 3 * dpr; ctx.fillStyle = '#E3E9EA'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-1.5, -0.06); ctx.quadraticCurveTo(-1.62, 0, -1.5, 0.06); ctx.closePath(); ctx.fill(); aus(); ctx.fillStyle = '#5B6769'; ctx.beginPath(); ctx.ellipse(-1.42, 0, 0.09, 0.022, 0, 0, 7); ctx.fill(); });
+    // Spiegelt eine ganze Szene an der Senkrechten x = m. Die Schrift bleibt lesbar, worte tauscht Beschriftungen aus.
+    b.gespiegelt = (m, worte, fn) => { ctx.save(); ctx.translate(2 * m, 0); ctx.scale(-1, 1); b.flip = worte; fn(); b.flip = null; ctx.restore(); };
     b.wort = (t, x, y, { a = 1, zu, gross = 13, bg = '#FFFFFF', f = TINTE, an = 'mitte' } = {}) => {
-      if (a <= 0) return; ctx.save(); ctx.globalAlpha *= a; ctx.font = `600 ${px(gross)}px "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif`;
+      if (a <= 0) return; ctx.save();
+      if (b.flip) { t = b.flip[t] || t; ctx.translate(2 * x, 0); ctx.scale(-1, 1); if (zu) zu = [2 * x - zu[0], zu[1]]; an = { links: 'rechts', rechts: 'links' }[an] || an; }
+      ctx.globalAlpha *= a; ctx.font = `600 ${px(gross)}px "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif`;
       const z = String(t).split('\n'), w = Math.max(...z.map((q) => ctx.measureText(q).width)) + px(gross * 1.1), hh = px(gross * 1.28), h = hh * z.length + px(gross * 0.42);
       const l = an === 'links' ? x : an === 'rechts' ? x - w : x - w / 2;
       if (zu) { ctx.strokeStyle = TINTE; ctx.lineWidth = px(1.3); ctx.beginPath(); ctx.moveTo(klemm(zu[0], l, l + w), klemm(zu[1], y - h / 2, y + h / 2)); ctx.lineTo(zu[0], zu[1]); ctx.stroke(); ctx.fillStyle = TINTE; ctx.beginPath(); ctx.arc(zu[0], zu[1], px(2.8), 0, 7); ctx.fill(); }

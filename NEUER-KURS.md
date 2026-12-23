@@ -1,12 +1,23 @@
 # Ein weiteres Kleidungsstück hinzufügen
 
-Die App ist ein Gerüst für beliebig viele Kurse. Die Hose ist der erste. Sobald ein zweiter Kurs eingetragen ist, erscheint auf der Startseite die Kursauswahl von selbst.
+Die App ist ein Gerüst für beliebig viele Kurse. Bisher gibt es vier Hosen: klassisch, mit Bundfalten, Jeans und mit Gummibund. Jeder weitere Kurs erscheint von selbst in der Auswahl auf der Startseite.
 
 1. **Inhalt:** `kurs-hose.js` als Vorlage nehmen und zum Beispiel `kurs-bluse.js` anlegen. Die Datei setzt `KURSE.bluse = { titel, einstieg, schluss, lektionen, hilfe, material, quellen }`. `hilfe`, `material`, `quellen` und `stoff` dürfen fehlen.
 2. **Animationen:** `szenen-bluse.js` anlegen und Szenen mit eigenen Namen in `SZENEN` eintragen, so wie in `szenen2.js`. Stoff, Naht, Schere, Bügeleisen, Nadel und Maßpfeile liefert `werkbank.js`. Vorhandene Szenen, etwa Paspeltasche oder Reißverschluss, lassen sich direkt wiederverwenden.
 3. **Eintragen:** in `kurse.js` eine Zeile in `KURSLISTE` ergänzen:
-   `{ id: 'bluse', stimme: 'stimme/bluse-', lektionen: 8, dateien: ['szenen-bluse.js', 'kurs-bluse.js'] }`
-4. **Stimme:** je Lektion eine Datei, hier `stimme/bluse-1.js` bis `stimme/bluse-8.js`. Fehlt eine Aufnahme, läuft der Schritt ohne Stimme.
+   `{ id: 'bluse', stimme: 'stimme/bluse-', aufnahmen: [1, 2, 3], stoff: 'nachtblau', dateien: ['szenen-bluse.js', 'kurs-bluse.js'] }`
+   Bei Hosen kommt `modell` dazu: `stoff`, `bundfalte`, `jeans` oder `gummi`. Danach richten sich Schnitt, PDF und 3D-Bild.
+4. **Stimme:** je Lektion mit neuen Texten eine Datei, hier `stimme/bluse-1.js` und so weiter. `aufnahmen` nennt genau die Lektionen, für die es eine Datei gibt. Fehlt dort eine Datei, lässt sich die App nicht mehr offline sichern.
 5. **Veröffentlichen:** `STAND` in `kurse.js` um eins erhöhen, ebenso die Zahl in `sw.js` und die beiden `?v=` in `index.html`.
 
-Fortschritt, Notizen und Materialliste speichert die App für jeden Kurs getrennt. Körpermaße und Stofffarbe gelten für alle.
+## Schritte wiederverwenden
+
+`WIE(l, s)` übernimmt einen Schritt aus der Stoffhose samt Aufnahme, `LEKTION(l)` eine ganze Lektion (gezählt ab 1). Geändert werden darf dabei nur, was nicht vorgelesen wird, etwa `masse`. Beispiele stehen in `kurs-bundfalte.js` und `kurs-gummi.js`.
+
+## Wo was liegt
+
+- `schnitt.js`: rechnet Vorder- und Hinterhose für alle Modelle, samt Anpassung an die Figur
+- `teile.js`: Bund, Besätze, Taschen und alle anderen Kleinteile
+- `druck.js`: macht daraus das PDF für A4 und für den Copyshop
+
+Fortschritt, Notizen, Materialliste und Stofffarbe speichert die App für jeden Kurs getrennt. Körpermaße und Figuranpassung gelten für alle.

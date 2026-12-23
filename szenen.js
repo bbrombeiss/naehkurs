@@ -4,8 +4,8 @@ const SZENEN = (function () {
   const { eck, rund, versetzt, verschoben, ort, teilweg, klappe, mix, klemm, sanft } = Werkbank, { gerade, bez2, bez3, kette, zugabe, laenge } = Schnitt;
   const S = {}, spiegel = (p, m = 0) => p.map((q) => [2 * m - q[0], q[1]]);
   const drehe = (p, m, w) => p.map((q) => { const x = q[0] - m[0], y = q[1] - m[1]; return [m[0] + x * Math.cos(w) - y * Math.sin(w), m[1] + x * Math.sin(w) + y * Math.cos(w)]; });
-  const KONTUR = { taille: 1, seite: 1.5, saum: 4, innen: 1.5 };
-  const zugV = (R) => zugabe(R.vorn, { ...KONTUR, mitte: 1 }), zugH = (R) => zugabe(R.hinten, { ...KONTUR, mitte: (u) => 1 + 2 * sanft((u - 0.45) * 2.2) });
+  const KONTUR = (R) => ({ taille: 1, seite: 1.5, saum: R.modell === 'jeans' ? 3 : 4, innen: 1.5 });
+  const zugV = (R) => zugabe(R.vorn, { ...KONTUR(R), mitte: R.modell === 'jeans' ? 1.5 : 1 }), zugH = (R) => zugabe(R.hinten, R.modell === 'jeans' ? { ...KONTUR(R), taille: 1.5, mitte: 1.5 } : { ...KONTUR(R), mitte: R.modell === 'gummi' ? 1 : (u) => 1 + 2 * sanft((u - 0.45) * 2.2) });
   // Oberer Teil eines Schnittteils bis zur Höhe y, unten offen gedacht
   const kappe = (p, y) => { const o = []; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; if (q[1] <= y) o.push(q); if ((q[1] - y) * (r[1] - y) < 0) { const n = (y - q[1]) / (r[1] - q[1]); o.push([q[0] + (r[0] - q[0]) * n, y]); } }); return o; };
   const abn = (a, w = a.w) => [[a.m[0] - a.q[0] * w / 2, a.m[1] - a.q[1] * w / 2], [a.m[0] + a.r[0] * a.l, a.m[1] + a.r[1] * a.l], [a.m[0] + a.q[0] * w / 2, a.m[1] + a.q[1] * w / 2]];
@@ -177,7 +177,7 @@ const SZENEN = (function () {
   s('falteV', [-34, -6, 68, 116], 13, (b, P, t, { R }) => {
     const v = R.vorn, u = v.umriss, li = [], re = []; u.forEach((q) => (q[0] <= 0.001 ? li : re).push(q)); const k = mix(1, -1, P(0.8, 3)), rr = [[0, 0], ...re.filter((q) => q[0] > 0), [0, R.yL]], ll = [[0, 0], [0, R.yL], ...li.filter((q) => q[1] > 0.01 && q[0] < -0.01).sort(() => 0), v.p.mitteO];
     const links = [[0, 0], [0, R.yL], ...v.saum.filter((q) => q[0] < 0), ...[...v.innen].reverse(), ...[...v.mitte].reverse().slice(1)]; b.stoff(links, 'links', { h: 1 }); b.klappe(rr, [0, 0], [0, R.yL], k, 'links', 'ober'); const n = P(4.4, 9.6), y = mix(R.yL - 5, 12, n);
-    if (n > 0) b.linie([[0, R.yL], [0, y]], { f: '#FFFFFF', w: 3, a: 0.8 }); if (n > 0 && n < 1) b.eisen(-5.5, y, -Math.PI / 2, { k: 7.5 }); b.wort('Bruch im Fadenlauf', 14, 60, { zu: [0, 56], a: P(3, 3.6) }); b.wort('endet am Abnäher', 15, 10, { zu: [0, 10], a: P(9.8, 10.4) });
+    if (n > 0) b.linie([[0, R.yL], [0, y]], { f: '#FFFFFF', w: 3, a: 0.8 }); if (n > 0 && n < 1) b.eisen(-5.5, y, -Math.PI / 2, { k: 7.5 }); b.wort('Bruch im Fadenlauf', 14, 60, { zu: [0, 56], a: P(3, 3.6) }); b.wort(R.vorn.falten ? 'läuft in die erste Falte' : 'endet am Abnäher', 15, 10, { zu: [0, 10], a: P(9.8, 10.4) });
   });
   S._ = { auflage, zugV, zugH, kappe, abn, cm, hose, neben, fahrt, gefaltet, drehe, spiegel };
   return S;

@@ -1,0 +1,40 @@
+// Bundfaltenhose. Baut auf der Stoffhose auf: WIE(l, s) und LEKTION(l) übernehmen Schritte samt Aufnahme.
+KURSE.bundfalte = {
+  titel: 'Bundfaltenhose',
+  einstieg: 'Eine Stoffhose mit zwei weichen Falten am Bund. Neu sind Schnitt und Falten, alles andere kennst du von der klassischen Hose und findest es hier noch einmal in der richtigen Reihenfolge.',
+  schluss: 'Fertig! Die Falten fallen weich, und die Bügelfalte läuft genau hinein.',
+  lektionen: [
+    { id: 'schnitt', titel: 'Maß und Schnitt', kurz: 'Grundschnitt aufdrehen, Falten einzeichnen',
+      andere: 'Mit nur einer Falte wirkt die Hose schmaler. Bei wenig Unterschied zwischen Taille und Hüfte rechnet die App von selbst mit einer einzigen.',
+      schritte: [
+        WIE(1, 1),
+        { titel: 'Vorderhose aufdrehen', szene: 'falteAuf', text: 'Du beginnst mit der fertigen Vorderhose der Stoffhose. Am Hosenbruch schneidest du sie auf, von der Taille bis zum Knie. Dann drehst du die äußere Hälfte zur Seite, bis oben genug Weite für die Falten da ist. Die Seitennaht zeichnest du danach weich nach.', masse: ['Mehrweite an der Taille: 6 cm', 'Drehpunkt: Knielinie im Hosenbruch', 'Der Abnäher vorn entfällt, seine Weite geht in die Falten', 'Die Hinterhose bleibt, wie sie ist'], kniff: 'Der Drehpunkt liegt am Knie, damit der Saum genauso weit bleibt. Für weite Beine kannst du bis zum Saum aufschneiden.' },
+        { titel: 'Falten einzeichnen', szene: 'faltenZeichnen', text: 'Die erste Falte liegt genau im Hosenbruch, denn dort läuft später die Bügelfalte hinein. Die zweite kommt daneben, zur Seitennaht hin, und ist etwas flacher. Zu jeder Falte gehören zwei Linien, und ein Pfeil zeigt, welche Linie auf welche gelegt wird.', masse: ['Falte 1: 5 cm Inhalt, Falte 2: 3 cm Inhalt', 'Ist weniger Weite da: eine Falte mit 6 cm', 'Pfeil von der Seite zum Bruch'], kniff: 'Der Tascheneingriff braucht Abstand zur zweiten Falte. Sonst zieht die Tasche sie beim Tragen auf.' },
+        { titel: 'Taille auszeichnen', szene: 'faltenZu', text: 'Falte das Papier jetzt genau so, wie später der Stoff liegt. Erst mit geschlossenen Falten zeichnest du die Taille glatt durch und schneidest sie aus. Beim Aufklappen siehst du kleine Zacken an den Falten, und genau die braucht der Stoff.', masse: ['Vordere Taille ohne Falten: 1/4 Taillenumfang + 2,5 mm', 'Zugabe an den Falten mit den Zacken schneiden'], kniff: 'Die Bundweite misst du immer mit gelegten Falten nach. Offen gemessen stimmt sie nie.' },
+      ] },
+    LEKTION(2),
+    LEKTION(3, { schritte: [WIE(3, 1), WIE(3, 2), WIE(3, 3, { masse: ['Heftgarn, doppelt und ohne Knoten', 'Auch beide Linien jeder Bundfalte markieren', 'Passzeichen an Hüfte und Knie', 'Knipse höchstens 4 mm tief'] }), WIE(3, 4)] }),
+    { id: 'falten', titel: 'Falten und Form', kurz: 'Legen, sichern, einbügeln',
+      andere: 'Zeigen die Falten zur Mitte statt zur Seite, wirkt die Hose strenger und trägt weniger auf. Dann legst du einfach spiegelverkehrt.',
+      schritte: [
+        { titel: 'Falten legen', szene: 'faltenLegen', text: 'Von rechts legst du Linie auf Linie, zuerst die Falte am Bruch, dann die zweite. Beide Bruchkanten zeigen zur Seitennaht. Oben müssen die Schnittkanten eine glatte Linie bilden. Dann heftest du die Falten innerhalb der Nahtzugabe fest.', masse: ['Heftnaht 7 mm von der Schnittkante', 'Beide Vorderhosen spiegelgleich'], kniff: 'Mit Seidengarn geheftet, drücken sich die Stiche beim Bügeln nicht ab.' },
+        { titel: 'Falten zusteppen', szene: 'faltenSteppen', text: 'Wenn die Falten flacher liegen sollen, steppst du sie oben ein Stück zu. Dafür faltest du den Stoff rechts auf rechts, nähst auf der Linie nach unten und verriegelst gut. Darunter springt die Falte weich auf.', masse: ['Nach Wunsch 3 bis 4 cm ab der Taille', 'Von links nähen, von rechts nichts absteppen'], kniff: 'Zugesteppt machen Falten einen flachen Bauch. Offen gelassen geben sie beim Sitzen mehr Platz.' },
+        WIE(4, 1, { masse: ['Nur hinten, vorn sitzen die Falten', 'Die letzten drei Stiche auf der Bruchkante'] }), WIE(4, 2),
+        { titel: 'Vordere Bügelfalte', szene: 'falteV', text: 'Die Bügelfalte legst du jetzt ein, solange die Vorderhose noch flach ist. Seitennaht und Innenbeinnaht liegen aufeinander, und vom Saum aus bügelst du nach oben, bis die Kante genau in die erste Bundfalte läuft. Ein Bügeltuch und viel Druck machen sie scharf.', masse: ['Falte 1 und Bügelfalte sind eine durchgehende Linie', 'Oberhalb der Hüfte nur leicht andrücken'], kniff: 'Trifft die Bügelfalte nicht genau, verschiebst du lieber die Bundfalte um einen Millimeter. Der Fadenlauf im Bein geht immer vor.' },
+      ] },
+    LEKTION(5), LEKTION(6), LEKTION(7), LEKTION(8), LEKTION(9),
+    { id: 'finish', titel: 'Saum und Finish', kurz: 'Der Schwung der Falten zum Schluss',
+      andere: 'Zu Bundfalten passt auch ein Aufschlag von 4 cm. Dafür gibst du am Saum 12 cm statt 4 cm zu.',
+      schritte: [WIE(10, 1), WIE(10, 2), WIE(10, 3),
+        { titel: 'Endbügeln', szene: 'endbuegeln', text: 'Beim Endbügeln fängst du oben an. Über dem Kissen formst du Bund und Hüfte und lässt die Falten dabei nur im oberen Stück flach. Dann legst du jedes Bein Naht auf Naht. Die vordere Kante läuft bis in die Bundfalte, die hintere bis zum Schritt.', masse: ['Immer mit Bügeltuch', 'Unterhalb der Hüftlinie die Bundfalten nicht flach drücken', 'Hängend auskühlen lassen'], kniff: 'Schau dir die Hose zum Schluss hängend an. Die Falten sollen aufspringen und nicht wie gestempelt aussehen.' }] },
+  ],
+  hilfe: [['Die Bundfalten klaffen im Stehen auf', 1, 4], ['Die Bügelfalte trifft die Bundfalte nicht', 4, 5], ['Falten ziehen vom Schritt zur Hüfte', 2, 2], ['Der Bund rutscht hinten nach unten', 2, 3], ['Die Flügeltasche klafft auf', 6, 3], ['Man sieht den Reißverschluss', 7, 4], ['Der Bund ist zu eng oder zu weit', 9, 5]],
+  stoff: (R) => `Oberstoff, 1,50 m breit: <strong>${(Math.ceil((SZENEN._.auflage(R).F + 30) / 10) / 10).toFixed(2).replace('.', ',')} m</strong> für deine Maße. Schön ist alles, was weich fällt: leichte Wolle, Viskose, Tencel oder feiner Leinenmix.`,
+  material: KURSE.hose.material,
+  quellen: [
+    ['Bundfalten konstruieren', 'Vorderhose aufschneiden, aufdrehen und die Falten neu anzeichnen: M. Müller & Sohn.', 'https://www.muellerundsohn.com/allgemein/hosen-mit-bundfalten-konstruieren/'],
+    ['Drehpunkt am Knie', 'Falten zur Seite gelegt, Weite an der Taille: In the Folds.', 'https://inthefolds.squarespace.com/q-a-series/2022/how-to-add-pleats-to-pants'],
+    ['Falteninhalt', '2,5 bis 7,5 cm je Falte, erst die Falte, dann die Tasche: Oliver + S.', 'https://oliverands.com/community/blog/2023/03/how-to-add-a-pleat-to-the-hollywood-trousers.html/amp'],
+    ...KURSE.hose.quellen,
+  ],
+};

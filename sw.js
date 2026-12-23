@@ -1,7 +1,7 @@
 // Erst das Netz (damit Änderungen ankommen), offline aus dem Speicher.
 // Die Aufnahmen sind groß und tragen eine Versionsnummer: die kommen immer zuerst aus dem Speicher.
-// Stand 3
-importScripts('kurse.js?v=3');
+// Stand 4
+importScripts('kurse.js?v=4');
 const SPEICHER = 'hose-' + STAND, GROSS = AUFNAHMEN;
 const DATEIEN = ['./', 'index.html', `stil.css?v=${STAND}`, `kurse.js?v=${STAND}`, ...SKRIPTE.map((d) => `${d}?v=${STAND}`), 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', ...GROSS];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(SPEICHER).then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: GROSS.includes(d) ? 'default' : 'reload' })))).then(() => self.skipWaiting())));

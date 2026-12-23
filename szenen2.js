@@ -47,12 +47,12 @@
 
   // ---------- 6 Flügeltasche ----------
   const fl = (R) => {
-    const o = R.vorn.seite, bei = (y) => { const i = o.findIndex((q) => q[1] >= y), n = (y - o[i - 1][1]) / (o[i][1] - o[i - 1][1]); return [mix(o[i - 1][0], o[i][0], n), y]; }, a = [R.vorn.p.seiteO[0] - 4, 0], e = bei(18), x1 = a[0] - 7, seite = (y) => [...o.filter((q) => q[1] < y), bei(y)];
-    const rest = kappe(R.vorn.umriss, 32), ohne = [R.vorn.p.mitteO, a, e, ...o.filter((q) => q[1] > 18 && q[1] < 32), bei(32), ...[...R.vorn.innen].reverse().filter((q) => q[1] < 32), ...[...R.vorn.mitte].reverse()];
-    const beutel = [[x1, 0], R.vorn.p.seiteO, ...seite(21).slice(1), ...bez2(bei(21), [bei(24)[0] - 1, 27.5], [x1 + 5, 27.5], 8), ...bez2([x1 + 5, 27.5], [x1, 27.5], [x1, 23], 6)], ecke = [a, R.vorn.p.seiteO, ...seite(18).slice(1)];
-    const links = [[x1, 0], a, e, bei(21), ...bez2(bei(21), [bei(24)[0] - 1, 27.5], [x1 + 5, 27.5], 8), ...bez2([x1 + 5, 27.5], [x1, 27.5], [x1, 23], 6)];
+    const o = R.vorn.seite, bei = (y) => { const i = o.findIndex((q) => q[1] >= y), n = (y - o[i - 1][1]) / (o[i][1] - o[i - 1][1]); return [mix(o[i - 1][0], o[i][0], n), y]; }, tl = R.vorn.taille, hoch = (x) => { const i = Math.max(1, tl.findIndex((q) => q[0] >= x)), n = (x - tl[i - 1][0]) / (tl[i][0] - tl[i - 1][0] || 1); return [x, mix(tl[i - 1][1], tl[i][1], n)]; }, a = hoch(R.vorn.p.seiteO[0] - 4), e = bei(18), x1 = a[0] - 7, o1 = hoch(x1), seite = (y) => [...o.filter((q) => q[1] < y), bei(y)];
+    const rest = kappe(R.vorn.umriss, 32), ohne = [...tl.filter((q) => q[0] < a[0]), a, e, ...o.filter((q) => q[1] > 18 && q[1] < 32), bei(32), ...[...R.vorn.innen].reverse().filter((q) => q[1] < 32), ...[...R.vorn.mitte].reverse()];
+    const beutel = [o1, a, R.vorn.p.seiteO, ...seite(21).slice(1), ...bez2(bei(21), [bei(24)[0] - 1, 27.5], [x1 + 5, 27.5], 8), ...bez2([x1 + 5, 27.5], [x1, 27.5], [x1, 23], 6)], ecke = [a, R.vorn.p.seiteO, ...seite(18).slice(1)];
+    const links = [o1, a, e, bei(21), ...bez2(bei(21), [bei(24)[0] - 1, 27.5], [x1 + 5, 27.5], 8), ...bez2([x1 + 5, 27.5], [x1, 27.5], [x1, 23], 6)];
     const n = [e[1] - a[1], a[0] - e[0]], l = Math.hypot(...n), d = (w) => [[a[0] - n[0] / l * w, a[1] - n[1] / l * w], [e[0] - n[0] / l * w, e[1] - n[1] / l * w]];
-    return { a, e, x1, bei, seite, rest, ohne, beutel, links, ecke, d };
+    return { a, e, x1, o1, hoch, bei, seite, rest, ohne, beutel, links, ecke, d };
   };
   const FBOX = (R) => [R.vorn.p.mitteO[0] - 6, -5, 37, 36];
   s('fluegel1', null, 12, (b, P, t, { R }) => {
@@ -64,16 +64,18 @@
     b.stoff(f.ohne, 'ober', { h: 0.9 }); if (t <= 10.6) b.mit({ x: (1 - P(0.6, 1.8)) * 14, a: P(0.6, 1.2) }, () => b.klappe(f.links, f.a, f.e, k1, 'futter', 'futter')); b.naht(f.d(0.7), P(2.2, 4.8) , { a: 1 - P(6.8, 7.4), f: '#7A4A1E' }); b.wort('rechts auf rechts', f.x1 - 1, 12, { a: da(P, 1.4, 6.4) });
     const sc = P(5, 6.6); if (laeuft(sc)) { const q = ort(f.d(0.25), sc); b.schere(q.x, q.y, q.w); } if (t > 8.4 && t < 10.7) b.naht(f.d(-0.35), P(8.5, 10.3), { f: '#7A4A1E' }); b.wort('auf den Beutel steppen', f.a[0] - 6, 22, { a: da(P, 8.4, 10.3) }); b.naht(f.d(0.6), P(12.4, 14.8)); b.wort('6 mm', f.a[0] - 6, 10, { a: P(14.4, 14.9), zu: ort(f.d(0.6), 0.5) && [ort(f.d(0.6), 0.5).x, ort(f.d(0.6), 0.5).y] });
   });
-  const huefte = (f) => { const i = f.d(4), u = f.bei(20.5); return [[i[0][0] - 0.4, 0], f.seite(18)[0], ...f.seite(20.5).slice(1), u, [i[1][0] - 0.6, 20.5]]; };
+  const huefte = (f) => { const i = f.d(4), u = f.bei(20.5); const x = i[0][0] - 0.4; return [f.hoch(x), f.seite(18)[0], ...f.seite(20.5).slice(1), u, [i[1][0] - 0.6, 20.5]]; };
   s('fluegel3', null, 14, (b, P, t, { R }) => {
     const f = fl(R), r = P(5.6, 7.6), h = huefte(f), ik = [h[0], h[h.length - 1]]; b.sicht(...FBOX(R)); b.tisch(); const dx = (1 - r) * 3; if (r > 0) b.mit({ a: 0 }, () => {});
-    b.mit({ x: dx, y: 0 }, () => { b.stoff(f.beutel, 'futter', { h: 0.7 }); b.mit({ y: (1 - P(0.6, 1.8)) * -9, a: P(0.6, 1.2) }, () => b.stoff(h, 'ober', { h: 0.5 })); b.zickzack(ik, P(1.8, 2.2), { b: 0.5 }); b.naht([[ik[0][0] + 0.5, 0], [ik[1][0] + 0.5, 20.4]], P(2.4, 4.8)); }); b.wort('Hüftteil', f.a[0] + 1.6, 7, { a: da(P, 1.6, 5.4) });
+    b.mit({ x: dx, y: 0 }, () => { b.stoff(f.beutel, 'futter', { h: 0.7 }); b.mit({ y: (1 - P(0.6, 1.8)) * -9, a: P(0.6, 1.2) }, () => b.stoff(h, 'ober', { h: 0.5 })); b.zickzack(ik, P(1.8, 2.2), { b: 0.5 }); b.naht([[ik[0][0] + 0.5, ik[0][1]], [ik[1][0] + 0.5, 20.4]], P(2.4, 4.8)); }); b.wort('Hüftteil', f.a[0] + 1.6, 7, { a: da(P, 1.6, 5.4) });
     if (r > 0) { b.mit({ x: (1 - r) * -14, a: P(5.6, 6) }, () => { b.stoff(f.ohne, 'ober', { h: 1.2 }); b.naht(f.d(0.6), 1); }); } const m = ort([f.a, f.e], 0.5); b.steck(f.a[0] + 1.2, 1.2, 0.4, P(8, 8.4)); b.steck(f.e[0] - 1, 17.6, 0.4, P(8.3, 8.7)); b.pfeil([m.x - 5, m.y + 1.4], [m.x - 0.6, m.y + 0.2], { a: P(9.2, 9.8) }); b.wort('3 mm Luft', m.x - 9, m.y + 2.6, { a: P(9.2, 9.8) });
   });
   s('fluegel4', null, 14, (b, P, t, { R }) => {
-    const f = fl(R); b.sicht(...FBOX(R)); b.tisch(); b.stoff(f.rest, 'links', { h: 0.8 }); const w = P(4.8, 6.2); b.mit({}, () => { b.stoff(f.beutel, 'futter', { h: 0.9 }); b.stoff(f.links, 'futter', { h: 0.4, a: 0.9 }); }); const i0 = f.beutel.findIndex((q) => q[1] >= 21), rand = [f.bei(21), ...f.beutel.slice(i0 + 1), [f.x1, 0]];
+    const f = fl(R); b.sicht(...FBOX(R)); b.tisch(); b.stoff(f.rest, 'links', { h: 0.8 }); const w = P(4.8, 6.2); b.mit({}, () => { b.stoff(f.beutel, 'futter', { h: 0.9 }); b.stoff(f.links, 'futter', { h: 0.4, a: 0.9 }); }); const i0 = f.beutel.findIndex((q) => q[1] >= 21), rand = [f.bei(21), ...f.beutel.slice(i0 + 1), f.o1];
     b.naht(versetzt(rand, -0.4), P(0.8, 4.2), { f: '#7A4A1E' }); b.wort('erste Naht 4 mm', f.x1 + 6, 14, { a: da(P, 1.4, 5) }); if (w > 0) { b.linie(rand, { f: '#D9CDB2', w: 5, a: w }); b.naht(versetzt(rand, -1), P(6.4, 9.4), { f: '#7A4A1E' }); } b.wort('wenden, dann 6 mm', f.x1 + 6, 14, { a: da(P, 5.6, 9.6) }); b.heft([[f.x1, 0.7], [R.vorn.p.seiteO[0], 0.7]], P(9.8, 11), { f: '#C2410C' }); b.heft(versetzt(f.seite(21), -0.7), P(11, 12.4), { f: '#C2410C' }); b.wort('an Taille und Seite\nfestheften', f.x1 + 6, 14, { a: P(11, 11.6) });
   });
+
+  Object.assign(S._, { fl, huefte });
 
   // ---------- 7 Schlitz: vordere Mitte x = 0, Taille y = 0, Schlitzende y = 17. Bild links ist rechts an der Trägerin ----------
   const besatz = [[0, 0], [5, 0], [5, 13], ...bez2([5, 13], [5, 19], [0, 19], 8)], SB = [-14, -3.5, 28, 27];
@@ -88,8 +90,8 @@
   });
   s('schlitz2', null, 12, (b, P, t, { R }) => {
     const v = R.vorn, u = kappe(zugV(R), 40), m = v.mitte; b.sicht(m[m.length - 1][0] - 8, -5, 40, 42); b.tisch(); b.mit({ x: -0.5, y: 0.5 }, () => b.stoff(u, 'ober', { h: 0.9 })); b.stoff(u, 'links', { h: 0.6 });
-    const g = Schnitt.laenge(m), y0 = m.findIndex((q) => q[1] >= 17), von = Schnitt.laenge(m.slice(0, y0 + 1)) / g, bis = 1 - 3 / g, w = Werkbank.teilweg(m, von, bis); b.kreide(Werkbank.teilweg(m, 0, von), 1, { a: 0.6 }); b.mass([m[0][0] - 2.6, 0], [m[0][0] - 2.6, m[y0][1]], '', { n: P(0.8, 1.8) }); b.wort('Schlitz\n16 bis 18 cm', m[0][0] + 9, 7, { a: P(1.6, 2.1), zu: [m[4][0], 8] });
-    b.ring(w[0][0], w[0][1], 13, da(P, 2.4, 9)); b.wort('Schlitzende,\ngut verriegeln', 7, 20, { a: P(2.4, 3), zu: w[0] }); b.naht(w, P(3.6, 8)); const z = m[m.length - 1], q = w[w.length - 1]; b.mass(q, z, '', { n: P(8.6, 9.2) }); b.wort('3 cm offen lassen', q[0] + 5, q[1] + 6, { a: P(9, 9.5), zu: [(q[0] + z[0]) / 2, (q[1] + z[1]) / 2] });
+    const j = R.modell === 'jeans', oben = m[0][1], g = Schnitt.laenge(m), y0 = m.findIndex((q) => q[1] >= oben + (j ? 14 : 17)), von = Schnitt.laenge(m.slice(0, y0 + 1)) / g, bis = j ? 1 : 1 - 3 / g, w = Werkbank.teilweg(m, von, bis); b.kreide(Werkbank.teilweg(m, 0, von), 1, { a: 0.6 }); b.mass([m[0][0] - 2.6, oben], [m[0][0] - 2.6, m[y0][1]], '', { n: P(0.8, 1.8) }); b.wort(j ? 'Schlitz 14 cm' : 'Schlitz\n16 bis 18 cm', m[0][0] + 9, 7, { a: P(1.6, 2.1), zu: [m[4][0], 8] });
+    b.ring(w[0][0], w[0][1], 13, da(P, 2.4, 9)); b.wort('Schlitzende,\ngut verriegeln', 7, 20, { a: P(2.4, 3), zu: w[0] }); b.naht(w, P(3.6, 8)); const z = m[m.length - 1], q = w[w.length - 1]; if (!j) b.mass(q, z, '', { n: P(8.6, 9.2) }); b.wort(j ? 'bis ganz unten nähen' : '3 cm offen lassen', q[0] + 5, q[1] + 6, { a: P(9, 9.5), zu: [(q[0] + z[0]) / 2, (q[1] + z[1]) / 2] });
   });
   const LI = (x) => [[-14, 0], [x, 0], [x, 24], [-14, 24]], RE = (x) => [[x, 0], [14, 0], [14, 24], [x, 24]];
   const unten = (b) => { b.linie([[0, 17], [0, 24]], { f: dunkel, w: 2 }); };
@@ -140,9 +142,9 @@
     [[11, 'Bruch'], [29, ''], [3.6, ''], [36.4, 'Seite']].forEach(([x, w], i) => { const r = P(7.8 + i * 0.6, 8.6 + i * 0.6); if (r <= 0) return; b.stoff(eck(x - 0.55, mix(1, 13.4, r), 1.1, 6), 'ober', { h: 1.1, dunkel: -0.12 }); b.naht([[x - 0.55, 14.6], [x + 0.55, 14.6]], P(10.4, 11), { fuss: false }); if (w) b.wort(w, x, 23.4, { a: P(11, 11.6), zu: [x, 19] }); });
   });
   s('bund2', null, 12, (b, P, t, { R }) => {
-    const l = R.m.taille / 2, w = l * 2 + 16; b.sicht(-l - 12, -16, w + 10, 38); b.tisch(); const re = [[-l, 0], [0, 0], [3, 0], [3, 8], [-l, 8]].map((q) => [q[0] - 4, q[1]]), li = [[l + 5, 0], [-3, 0], [-3, 8], [l + 5, 8]].map((q) => [q[0] + 4, q[1]]), e = P(1.6, 2.8);
-    for (const [p, y] of [[re, -5], [li, 5]]) b.mit({ y }, () => { b.stoff(p, 'links', { h: 0.9 }); b.mit({ a: e }, () => b.stoff(p.map((q) => [q[0], Math.min(q[1], 4)]), 'einlage', { h: 0.1 })); b.linie([[p[0][0], 4], [p[1][0] + (p === re ? 3 : 0), 4]], { f: '#33413F', w: 1.6, strich: [6, 5] }); });
-    b.kreide([[-4, -5], [-4, 3]], P(3.4, 4), { f: '#C2410C', a: 1 }); b.kreide([[4, 5], [4, 13]], P(3.4, 4), { f: '#C2410C', a: 1 }); b.wort('hintere Mitte\n+ 3 cm Zugabe', 0, -10.6, { a: P(3.8, 4.4), zu: [-2.4, -5] }); b.wort('rechts:\nbis Schlitzkante', -l + 4, 9.6, { a: P(5.6, 6.2), zu: [-l - 4, 3] }); b.wort('links: bis Ende\nUntertritt', l - 3, -1.6, { a: P(7, 7.6), zu: [l + 8.8, 5.2] });
+    const l = R.m.taille / 2, w = l * 2 + 16; b.sicht(-l - 12, -16, w + 10, 38); b.tisch(); const re = [[-l, 0], [0, 0], [3, 0], [3, 6], [-l, 6]].map((q) => [q[0] - 4, q[1]]), li = [[l + 5, 0], [-3, 0], [-3, 6], [l + 5, 6]].map((q) => [q[0] + 4, q[1]]), e = P(1.6, 2.8);
+    for (const [p, y] of [[re, -5], [li, 5]]) b.mit({ y }, () => { b.stoff(p, 'links', { h: 0.9 }); b.mit({ a: e }, () => b.stoff(p.map((q) => [q[0], q[1] ? 5 : 1]), 'einlage', { h: 0.1 })); });
+    b.kreide([[-4, -5], [-4, 1]], P(3.4, 4), { f: '#C2410C', a: 1 }); b.kreide([[4, 5], [4, 11]], P(3.4, 4), { f: '#C2410C', a: 1 }); b.wort('hintere Mitte\n+ 3 cm Zugabe', 0, -10.6, { a: P(3.8, 4.4), zu: [-2.4, -5] }); b.wort('rechts:\nbis Schlitzkante', -l + 4, 9.6, { a: P(5.6, 6.2), zu: [-l - 4, 0] }); b.wort('links: bis Ende\nUntertritt', l - 3, -1.6, { a: P(7, 7.6), zu: [l + 8.8, 5.2] });
   });
   const HOSE2 = [[0, 0], [40, 0], [43, 18], [-4, 18]];
   s('bund3', [-6, -9, 52, 32], 14, (b, P, t) => {
@@ -159,11 +161,11 @@
   });
   s('gesaessnaht', null, 16, (b, P, t, { R }) => {
     const h = R.hinten, v = R.vorn, hs = h.p.spitze, w = (T, sp = 1) => { const a = T.innen[0], c = T.innen[4]; return Math.atan2(c[1] - a[1], (c[0] - a[0]) * sp); }, f = (p) => drehe(verschoben(spiegel(p), hs[0] + v.p.spitze[0], hs[1] - v.p.spitze[1]), hs, w(h) - w(v, -1)); b.sicht(hs[0] - 20, -11, 48, 52); b.tisch();
-    const mo = h.p.mitteO, r = [h.p.mitteK[0] - mo[0], h.p.mitteK[1] - mo[1]], l = Math.hypot(...r), bo = [mo[0] - r[0] / l * 4, mo[1] - r[1] / l * 4], m = f(v.mitte), kurve = [...m.slice(8), ...[...h.mitte].reverse().slice(1), bo], zz = [...m.slice(8).map((q) => q), ...[...h.mitte].reverse().slice(1), bo], aussen = kurve.map((q, i, a) => versetzt(a, 1 + 2 * sanft((i / a.length - 0.62) * 3))[i]);
-    const so = h.p.seiteO, d = [so[0] - mo[0], so[1] - mo[1]], bs = [so[0] - r[0] / l * 4, so[1] - r[1] / l * 4]; const fl2 = [...aussen, bs, so, ...h.seite.filter((q) => q[1] < 60), [h.kniA ? 0 : 6, 60], [hs[0] + 12, 60], ...f(v.innen.filter((q) => q[1] < 60)).slice(-1), f([[v.p.seiteS[0], 40]])[0], f([v.p.seiteO])[0], f([v.p.mitteO])[0], ...f(v.mitte.slice(0, 8))];
+    const mo = h.p.mitteO, r = [h.p.mitteK[0] - mo[0], h.p.mitteK[1] - mo[1]], l = Math.hypot(...r), gu = R.modell === 'gummi', hb = gu ? 1 : 4, bo = [mo[0] - r[0] / l * hb, mo[1] - r[1] / l * hb], m = f(v.mitte), kurve = [...m.slice(8), ...[...h.mitte].reverse().slice(1), bo], zz = [...m.slice(8).map((q) => q), ...[...h.mitte].reverse().slice(1), bo], aussen = kurve.map((q, i, a) => versetzt(a, 1 + (gu ? 0 : 2) * sanft((i / a.length - 0.62) * 3))[i]);
+    const so = h.p.seiteO, d = [so[0] - mo[0], so[1] - mo[1]], bs = [so[0] - r[0] / l * hb, so[1] - r[1] / l * hb]; const fl2 = [...aussen, bs, so, ...h.seite.filter((q) => q[1] < 60), [h.kniA ? 0 : 6, 60], [hs[0] + 12, 60], ...f(v.innen.filter((q) => q[1] < 60)).slice(-1), f([[v.p.seiteS[0], 40]])[0], f([v.p.seiteO])[0], f([v.p.mitteO])[0], ...f(v.mitte.slice(0, 8))];
     b.mit({ x: 0.5, y: 0.6 }, () => b.stoff(fl2, 'ober', { h: 1 })); b.stoff(fl2, 'links', { h: 0.6 }); b.linie([mo, so], { f: dunkel, w: 2 }); b.linie(versetzt(h.innen.filter((q) => q[1] < 60), 0), { f: dunkel, w: 2 }); b.steck(hs[0] + 0.4, hs[1] + 1.4, 1.2, da(P, 0.8, 6)); b.wort('Innenbeinnähte\ntreffen sich', hs[0] + 13, hs[1] + 4, { a: da(P, 0.8, 5), zu: hs });
-    b.naht(kurve, P(2.6, 8.4)); b.wort('Bund mitfassen', mo[0] - 13, -5.4, { a: P(8, 8.6), zu: [bo[0] + 0.3, bo[1] + 1] }); const g = Werkbank.teilweg(kurve, 0.08, 0.6); b.naht(versetzt(g, 0.16), P(9.2, 12.4)); const a = da(P, 9.2, 12.4); b.wort('zweimal nähen', hs[0] + 4, hs[1] - 13, { a });
-    const e = ort(kurve, 0.93); b.mass([e.x, e.y], [e.x - Math.sin(-e.w) * -3, e.y - Math.cos(e.w) * 3], '', { a: 0 }); b.wort('3 cm Reserve', mo[0] - 11, 4, { a: P(13, 13.6), zu: [h.mitte[3][0] - 2, h.mitte[3][1]] });
+    b.naht(kurve, P(2.6, 8.4)); b.wort(gu ? 'von Taille zu Taille' : 'Bund mitfassen', mo[0] - 13, -5.4, { a: P(8, 8.6), zu: [bo[0] + 0.3, bo[1] + 1] }); const g = Werkbank.teilweg(kurve, 0.08, 0.6); b.naht(versetzt(g, 0.16), P(9.2, 12.4)); const a = da(P, 9.2, 12.4); b.wort('zweimal nähen', hs[0] + 4, hs[1] - 13, { a });
+    const e = ort(kurve, 0.93); b.mass([e.x, e.y], [e.x - Math.sin(-e.w) * -3, e.y - Math.cos(e.w) * 3], '', { a: 0 }); if (!gu) b.wort('3 cm Reserve', mo[0] - 11, 4, { a: P(13, 13.6), zu: [h.mitte[3][0] - 2, h.mitte[3][1]] });
   });
   s('bund6', [-6, -9, 52, 32], 13, (b, P) => {
     b.stoff(HOSE2, 'ober', { h: 0.8 }); b.linie([[20, 0], [20, 18]], { f: dunkel, w: 2 }); b.stoff(eck(0, -4, 40, 4), 'ober', { h: 0.8, dunkel: -0.05 }); b.linie([[20, -4], [20, 0]], { f: dunkel, w: 2 }); b.linie([[0, 0.03], [40, 0.03]], { f: dunkel, w: 2.6 }); for (const x of [8, 32]) b.stoff(eck(x - 0.5, -4.2, 1, 4.9), 'ober', { h: 0.7, dunkel: -0.12 });

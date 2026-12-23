@@ -15,5 +15,6 @@ const STOFFE = {
   nachtblau: { name: 'Nachtblau', ober: '#23365E', links: '#8D9CBA', faden: '#F0C987' },
   tanne: { name: 'Tannengrün', ober: '#1F4D40', links: '#8FB0A4', faden: '#F2D08C' },
   kamel: { name: 'Kamel', ober: '#A9783F', links: '#DCC39F', faden: '#FFF3DC' },
+  denim: { name: 'Jeansblau', ober: '#2E4A73', links: '#A7B7CC', faden: '#E8A13C' },
   graphit: { name: 'Graphit', ober: '#3D4147', links: '#A0A5AC', faden: '#F3C78F' },
 };
