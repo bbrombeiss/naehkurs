@@ -10,7 +10,7 @@ const Legeplan = (function () {
   // Alle Teile aus einem Stoff, mit Fadenlauf senkrecht. zahl: so oft wird das Teil gebraucht
   function teile(R, art) {
     const bein = art === 'Oberstoff' ? [['Vorderhose', SZENEN._.zugV(R), R.vorn], ['Hinterhose', SZENEN._.zugH(R), R.hinten]].map(([name, u, T]) => ({ name, u, zahl: 2, bein: true, fest: R.yL, faden: [[0, R.yS + 8], [0, R.yK + 20]], naht: T.umriss })) : [];
-    const rest = Teile.klein(R).map((t) => { const z = t.wie.match(new RegExp(`(\\d) × ${art}`)), zahl = z ? +z[1] : art === 'Oberstoff' && t.name === 'Gürtelschlaufen' ? 1 : 0; return { name: t.name, u: t.umriss, zahl, faden: t.faden }; }).filter((t) => t.zahl);
+    const rest = Teile.klein(R).map((t) => { const z = t.wie.match(new RegExp(`(\\d) × ${art}`)), innen = art === 'Oberstoff' && t.wie.match(/(\d) × innen/), zahl = z ? +z[1] + (innen ? +innen[1] : 0) : art === 'Oberstoff' && t.name === 'Gürtelschlaufen' ? 1 : 0; return { name: t.name, u: t.umriss, zahl, faden: t.faden }; }).filter((t) => t.zahl);
     return [...bein, ...rest].map((t) => { const [a, b] = t.faden, w = Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0]); return { ...t, u: Math.abs(w) < 1e-6 ? t.u : drehe(t.u, w) }; });
   }
   // Eine Lage eines Teils: gespiegelt und um 0 oder 180 Grad gedreht, an den Nullpunkt geschoben, dazu je Rasterspalte der belegte Bereich
